@@ -290,7 +290,7 @@ public final class CommonUniforms {
 	static int isEyeInWater() {
 		// Client tweaks that hide the fluid overlay can make this report air while submerged. Accepted: hiding the
 		// overlay is meant to remove the underwater look anyway.
-		FogType submersionType = client.gameRenderer.mainCamera().getFluidInCamera();
+		FogType submersionType = client.gameRenderer.mainCamera().getFogType();
 		boolean isSpectator = client.player != null && client.player.isSpectator();
 		if (submersionType == FogType.WATER) {
 			return 1;

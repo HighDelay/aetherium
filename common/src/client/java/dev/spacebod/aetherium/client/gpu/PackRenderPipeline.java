@@ -1,9 +1,9 @@
 package dev.spacebod.aetherium.client.gpu;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -14,7 +14,7 @@ public final class PackRenderPipeline extends RenderPipeline {
 		super(validated.getLocation(), validated.getShaders(), validated.getShaderDefines(), validated.getBindGroupLayouts(),
 				targets.clone(), validated.getDepthStencilState(), validated.getPolygonMode(), validated.isCull(),
 				validated.getVertexFormatBindings().toArray(VertexFormat[]::new), validated.getPrimitiveTopology(),
-				validated.pushConstantSize(), validated.getSortKey());
+				validated.pushConstantSize());
 	}
 
 	/**
@@ -36,7 +36,7 @@ public final class PackRenderPipeline extends RenderPipeline {
 		for (int i = 0; i < targets.length; i++) {
 			ColorTargetState target = targets[i];
 			builder.withColorTargetState(i, independent && target != null
-					? new ColorTargetState(Optional.empty(), target.format(), target.writeMask()) : target);
+					? new ColorTargetState(Optional.empty(), target.writeMask()) : target);
 		}
 		RenderPipeline validated = builder.build();
 		return independent ? new PackRenderPipeline(validated, targets) : validated;

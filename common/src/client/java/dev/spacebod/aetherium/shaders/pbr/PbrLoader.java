@@ -1,6 +1,7 @@
 package dev.spacebod.aetherium.shaders.pbr;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.spacebod.aetherium.client.mixin.access.TextureAtlasAccessor;
 import dev.spacebod.aetherium.client.mixin.access.TextureAtlasSpriteAccessor;
 import dev.spacebod.aetherium.shaders.AetheriumShaders;
@@ -10,13 +11,12 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.ReloadableTexture;
-import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.client.resources.metadata.animation.AnimationFrame;
 import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.client.resources.metadata.animation.FrameSize;
@@ -37,45 +37,38 @@ public final class PbrLoader {
 	private PbrLoader() {
 	}
 
-	/**
-	 * The maps found for {@code texture}, by kind (empty: none).
-	 *
-	 * @param animationTicks for an atlas, the animation ticks it has run since its upload: animated maps start at the
-	 *                       same point of their animation as its sprites are now
-	 */
-	static Map<PbrKind, AbstractTexture> load(AbstractTexture texture, ResourceManager resources, long animationTicks) {
-		Map<PbrKind, AbstractTexture> out = new EnumMap<>(PbrKind.class);
-		if (texture instanceof TextureAtlas atlas) {
-			loadAtlas(atlas, resources, animationTicks, out);
-		} else if (texture instanceof SimpleTexture simple) {
-			for (PbrKind kind : PbrKind.values()) {
-				AbstractTexture map = loadSimple(simple, resources, kind);
-				if (map != null) {
-					out.put(kind, map);
-				}
+	interface MaterialMap extends AutoCloseable {
+		GpuTextureView view();
+		@Override void close();
+	}
+
+	private record SingleMap(TextureResources resources) implements MaterialMap {
+		@Override public GpuTextureView view() { return resources.textureView(); }
+		@Override public void close() { resources.close(); }
+	}
+
+	interface Source {
+		Map<PbrKind, MaterialMap> load(ResourceManager resources, long animationTicks);
+	}
+
+	static Map<PbrKind, MaterialMap> loadSimple(Identifier texture, ResourceManager resources) {
+		Map<PbrKind, MaterialMap> out = new EnumMap<>(PbrKind.class);
+		for (PbrKind kind : PbrKind.values()) {
+			Identifier location = texture.withPath(kind::withSuffix);
+			if (resources.getResource(location).isEmpty()) {
+				continue;
+			}
+			try (TextureContents contents = TextureContents.load(resources, location)) {
+				out.put(kind, new SingleMap(TextureProvider2d.INSTANCE.createTexture(contents, location)));
+			} catch (IOException | RuntimeException e) {
+				AetheriumShaders.logger.warn("could not load {}", location, e);
 			}
 		}
 		return out;
 	}
 
-	private static @Nullable AbstractTexture loadSimple(ReloadableTexture texture, ResourceManager resources, PbrKind kind) {
-		Identifier location = texture.resourceId().withPath(kind::withSuffix);
-		if (resources.getResource(location).isEmpty()) {
-			return null;
-		}
-		SimpleTexture map = new SimpleTexture(location);
-		try {
-			TextureContents contents = map.loadContents(resources);
-			map.apply(contents);
-			return map;
-		} catch (IOException | RuntimeException e) {
-			AetheriumShaders.logger.warn("could not load {}", location, e);
-			map.close();
-			return null;
-		}
-	}
-
-	private static void loadAtlas(TextureAtlas atlas, ResourceManager resources, long animationTicks, Map<PbrKind, AbstractTexture> out) {
+	static Map<PbrKind, MaterialMap> loadAtlas(TextureAtlas atlas, ResourceManager resources, long animationTicks) {
+		Map<PbrKind, MaterialMap> out = new EnumMap<>(PbrKind.class);
 		TextureAtlasAccessor access = (TextureAtlasAccessor) atlas;
 		int width = access.aetherium$width();
 		int height = access.aetherium$height();
@@ -96,6 +89,7 @@ public final class PbrLoader {
 				map.close();
 			}
 		});
+		return out;
 	}
 
 	/** {@code minecraft:block/stone} -> {@code minecraft:textures/block/stone_n.png}. */

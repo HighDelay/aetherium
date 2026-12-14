@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.textures.GpuTexture;
@@ -13,12 +14,10 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.state.GameRenderState;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
-import org.joml.Vector4fc;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -74,18 +73,6 @@ abstract class GameRendererMixin {
 		RenderScale.recover(mainRenderTarget);
 	}
 
-	/** The frame's clear: with a render scale in use, the world phase gets the scaled textures and the clear lands on them. */
-	@WrapOperation(method = "render", at = @At(value = "INVOKE",
-			target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;clearColorAndDepthTextures(Lcom/mojang/renderpearl/api/textures/GpuTexture;Lorg/joml/Vector4fc;Lcom/mojang/renderpearl/api/textures/GpuTexture;D)V"))
-	private void aetherium$scaleWorld(CommandEncoder encoder, GpuTexture color, Vector4fc clearColor, GpuTexture depth, double clearDepth,
-			Operation<Void> original) {
-		if (RenderScale.beginWorld(mainRenderTarget, gameRenderState)) {
-			original.call(encoder, mainRenderTarget.getColorTexture(), clearColor, mainRenderTarget.getDepthTexture(), clearDepth);
-		} else {
-			original.call(encoder, color, clearColor, depth, clearDepth);
-		}
-	}
-
 	/** The level, hand, pack passes and screen effects are done: back to the window's size, upscaled before the interface. */
 	@Inject(method = "renderLevel", at = @At("RETURN"))
 	private void aetherium$upscaleWorld(CallbackInfo ci) {
@@ -99,6 +86,7 @@ abstract class GameRendererMixin {
 	 */
 	@Inject(method = "renderLevel", at = @At("HEAD"))
 	private void aetherium$beforeLevel(CallbackInfo ci) {
+		RenderScale.beginWorld(mainRenderTarget, gameRenderState);
 		ShaderPackEngine engine = ShaderPackEngine.get();
 		CameraRenderState camera = gameRenderState.levelRenderState.cameraRenderState;
 		Matrix4f effects = engine.packActive() ? aetherium$viewEffects(camera) : null;

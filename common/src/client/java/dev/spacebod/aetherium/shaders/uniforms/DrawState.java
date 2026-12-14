@@ -81,7 +81,7 @@ public final class DrawState {
 			return albedo;
 		}
 		var atlas = Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
-		return atlas == null ? null : atlas.getTextureView();
+		return atlas == null ? null : atlas.textureView();
 	}
 
 	/** The bound program's blend on its first output, as OpenGL factor enums (all zero without blending). */

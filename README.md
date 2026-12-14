@@ -4,8 +4,8 @@
 
 <img src="docs/images/banner.jpg" alt="Aetherium" width="100%">
 
-<img src="https://img.shields.io/badge/Minecraft-26.3-62B47A?style=for-the-badge" alt="Minecraft 26.3" height="40">
-<a href="https://modrinth.com/mod/sodium"><img src="https://img.shields.io/badge/Requires-Sodium%200.9.2%2B-35B1A1?style=for-the-badge&logo=modrinth&logoColor=white" alt="Requires Sodium 0.9.2 or newer" height="40"></a>
+<img src="https://img.shields.io/badge/Minecraft-26.4-62B47A?style=for-the-badge" alt="Minecraft 26.4" height="40">
+<a href="https://modrinth.com/mod/sodium"><img src="https://img.shields.io/badge/Requires-Sodium%200.9.4%2B-35B1A1?style=for-the-badge&logo=modrinth&logoColor=white" alt="Requires Sodium 0.9.4 or newer" height="40"></a>
 <img src="https://img.shields.io/badge/Vulkan-required-A41E22?style=for-the-badge&logo=vulkan&logoColor=white" alt="Requires Vulkan" height="40">
 <br>
 <a href="https://fabricmc.net"><img src="https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/compact/supported/fabric_vector.svg" alt="Supported on Fabric" height="40"></a>
@@ -81,10 +81,10 @@ The full list is in [Features](docs/features.md).
 
 | Requirement | Version or details |
 |---|---|
-| Minecraft | 26.3 |
-| Mod loader | Fabric Loader 0.19.5+ with Fabric API, or NeoForge 26.3.0.23-beta+ |
+| Minecraft | 26.4 |
+| Mod loader | Fabric Loader 0.20.1+ with Fabric API, or NeoForge 26.4.0.31-beta+ |
 | Graphics API | Vulkan. If the game starts on OpenGL, Aetherium offers to switch it. |
-| Required mods | [Sodium](https://modrinth.com/mod/sodium) 0.9.2 or newer for Minecraft 26.3, and Fabric API on Fabric |
+| Required mods | [Sodium](https://modrinth.com/mod/sodium) 0.9.4 or newer for Minecraft 26.4, and Fabric API on Fabric |
 | GPU | Any GPU with a working Vulkan 1.2 driver. <!-- TODO: confirm the minimum Vulkan version and list tested GPUs. --> |
 
 Aetherium does not work alongside other shader-pack mods; the mod metadata lists them as incompatible. See
@@ -92,7 +92,7 @@ Aetherium does not work alongside other shader-pack mods; the mod metadata lists
 
 ## Installation
 
-1. Install Minecraft 26.3 with Fabric (and Fabric API) or NeoForge.
+1. Install Minecraft 26.4 with Fabric (and Fabric API) or NeoForge.
 2. Put the Aetherium jar and Sodium (plus Fabric API on Fabric) into your `mods` folder.
 3. Start the game. If it is not running on Vulkan, Aetherium offers to switch the Graphics API and quit. Start the
    game again afterwards.
@@ -135,10 +135,9 @@ next to **Shader Packs...**:
 
 ## Building from source
 
-Building needs JDK 25, Git and Bash (Git Bash on Windows):
+Build both jars with JDK 25. On Windows use `gradlew.bat`.
 
 ```bash
-bash benchmarks/tools/build-lod.sh     # once: builds the level-of-detail jars the compat code compiles against
 ./gradlew :fabric:build :neoforge:build
 ```
 

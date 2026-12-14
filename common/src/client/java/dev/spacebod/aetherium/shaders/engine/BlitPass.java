@@ -1,17 +1,16 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -58,7 +57,7 @@ final class BlitPass implements AutoCloseable {
 	void blitAlpha(GpuTextureView source, GpuTextureView destination, GpuFormat destinationFormat, GpuBuffer quad) {
 		CompiledRenderPipeline pipeline = alphaPipelines.computeIfAbsent(destinationFormat, f -> build(f, FRAGMENT_ALPHA, "blit_alpha_"));
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(RenderPassDescriptor.builder(() -> "Aetherium Shaders blit alpha").withColorAttachment(destination).build())) {
+				.createRenderPass(new PackPass(() -> "Aetherium Shaders blit alpha").withColorAttachment(destination).build())) {
 			pass.setPipeline(pipeline);
 			pass.setUniform("Source", source, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
 			pass.setVertexBuffer(0, quad.slice());
@@ -78,7 +77,7 @@ final class BlitPass implements AutoCloseable {
 	private void blit(GpuTextureView source, GpuTextureView destination, GpuFormat destinationFormat, GpuBuffer quad, FilterMode filter) {
 		CompiledRenderPipeline pipeline = pipelines.computeIfAbsent(destinationFormat, f -> build(f, FRAGMENT, "blit_"));
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(RenderPassDescriptor.builder(() -> "Aetherium Shaders blit").withColorAttachment(destination).build())) {
+				.createRenderPass(new PackPass(() -> "Aetherium Shaders blit").withColorAttachment(destination).build())) {
 			pass.setPipeline(pipeline);
 			pass.setUniform("Source", source, RenderSystem.getSamplerCache().getClampToEdge(filter));
 			pass.setVertexBuffer(0, quad.slice());
@@ -95,7 +94,7 @@ final class BlitPass implements AutoCloseable {
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withDepthStencilState(Optional.empty())
 				.withCull(false)
-				.withColorTargetState(0, new ColorTargetState(Optional.empty(), format, 15))
+				.withColorTargetState(0, new ColorTargetState(Optional.empty(), 15))
 				.build();
 		ShaderSource source = new ShaderSource() {
 			@Override
@@ -112,7 +111,7 @@ final class BlitPass implements AutoCloseable {
 			public void close() {
 			}
 		};
-		CompiledRenderPipeline compiled = RenderSystem.getDevice().compilePipeline(pipeline, source, Runnable::run).join().finishCompile();
+		CompiledRenderPipeline compiled = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, PackPass.color(format), source).finishCompile();
 		if (compiled == null) {
 			throw new IllegalStateException("Aetherium Shaders: blit pipeline for " + format + " failed to build");
 		}

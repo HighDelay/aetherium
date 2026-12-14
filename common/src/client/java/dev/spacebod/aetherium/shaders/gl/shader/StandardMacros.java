@@ -3,17 +3,17 @@ package dev.spacebod.aetherium.shaders.gl.shader;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.device.DeviceInfo;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import dev.spacebod.aetherium.client.gpu.StorageFeatures;
 import dev.spacebod.aetherium.shaders.compat.lod.LodCompat;
 import dev.spacebod.aetherium.shaders.gl.ShaderLimits;
 import dev.spacebod.aetherium.shaders.helpers.StringPair;
 import dev.spacebod.aetherium.shaders.pbr.PbrTextures;
 import dev.spacebod.aetherium.shaders.pipeline.WorldRenderingPhase;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
@@ -111,7 +111,7 @@ public class StandardMacros {
 	/** The LOD mod's block materials, in the index order of its API's material enum. */
 	public static final String[] LOD_MATERIALS = {"UNKNOWN", "LEAVES", "STONE", "WOOD", "METAL", "DIRT", "LAVA", "DEEPSLATE", "SNOW", "SAND", "TERRACOTTA", "NETHER_STONE", "WATER", "GRASS", "AIR", "ILLUMINATED"};
 
-	/** Minecraft's version in the pack format's 5/6-digit form (26.3 -> 260300). */
+	/** Minecraft's version in the pack format's 5/6-digit form (26.4 -> 260400). */
 	public static String getMcVersion() {
 		String formatted = formatVersionString(SharedConstants.getCurrentVersion().name());
 		if (formatted == null) {

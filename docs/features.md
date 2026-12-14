@@ -120,7 +120,7 @@ render distance:
 - **A pack without them** hides the far terrain rather than showing it unshaded.
 - **Without a shader pack**, Distant Horizons draws as it normally does, on Vulkan.
 
-Tested with Distant Horizons 3.3.4 for Minecraft 26.3.
+Tested on Minecraft 26.4 with Fabric, Distant Horizons 3.4.1 and BSL 10.1.9.
 
 <p>
 <img src="images/showcase-lod.jpg" alt="Far terrain from Distant Horizons under a night sky" width="49%">

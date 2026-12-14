@@ -5,6 +5,14 @@ and versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-14
+
+### Changed
+
+- Updated Fabric and NeoForge builds to Minecraft 26.4 with Sodium 0.9.4.
+- Adapted shader pipelines, render passes, texture loading and HUD integration to the 26.4 renderer.
+- Gradle now downloads Distant Horizons 3.4.1 for compilation. It remains optional in game.
+
 ### Fixed
 
 - Alternating anisotropic terrain and ordinary entity draws reuse their albedo samplers instead of accumulating
@@ -120,6 +128,7 @@ API.
   **Shader Packs...**.
 - A prompt to switch the game to Vulkan when it starts on OpenGL.
 
-[Unreleased]: https://github.com/SpaceBod/aetherium/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/HighDelay/aetherium/compare/0.1.5...HEAD
+[0.1.5]: https://github.com/HighDelay/aetherium/compare/0.1.4...0.1.5
 [0.1.1]: https://github.com/SpaceBod/aetherium/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/SpaceBod/aetherium/releases/tag/v0.1.0

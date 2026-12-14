@@ -24,8 +24,8 @@
 
 | Mod | Status |
 |---|---|
-| [Sodium](https://modrinth.com/mod/sodium) 0.9.2+ | **Required.** Aetherium draws shader-pack terrain through Sodium's chunk renderer. |
-| [Distant Horizons](https://modrinth.com/mod/distanthorizons) 3.3.4 | Compatible. Packs with `dh_*` programs shade its far terrain; others hide it. Without a pack it draws as usual. |
+| [Sodium](https://modrinth.com/mod/sodium) 0.9.4+ | **Required.** Aetherium draws shader-pack terrain through Sodium's chunk renderer. |
+| [Distant Horizons](https://modrinth.com/mod/distanthorizons) 3.4.1 | Tested on Fabric with BSL 10.1.9. Packs with `dh_*` programs shade its far terrain; others hide it. Without a pack it draws as usual. |
 | Other shader-pack mods | **Incompatible.** Only one mod can run shader packs; the mod metadata refuses to load with them. |
 | <!-- TODO: other mods tested together, e.g. performance and HUD mods --> | |
 

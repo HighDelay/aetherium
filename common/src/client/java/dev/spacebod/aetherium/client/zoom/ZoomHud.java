@@ -7,7 +7,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.Entity;
@@ -265,7 +264,7 @@ public final class ZoomHud {
 			// water and lava show their bucket.
 			ItemStack icon = state.getCloneItemStack(mc.level, pos, false);
 			if (icon.isEmpty() && state.getBlock() instanceof LiquidBlock) {
-				icon = new ItemStack(state.getFluidState().getType().getBucket());
+				icon = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(state.getFluidState().getType().getBucket()));
 			}
 			return new Target(pos, eye.distanceTo(block.getLocation()), state.getBlock().getName().getString(), null, icon);
 		}
@@ -283,7 +282,7 @@ public final class ZoomHud {
 			float size = Math.max(mob.getBbHeight(), mob.getBbWidth());
 			int scale = Math.max(1, Math.round(TILE * 0.6f / Math.max(0.4f, size)));
 			// The "mouse" it looks towards: up and to the left of the tile, for a three-quarter view.
-			InventoryScreen.extractEntityInInventoryFollowsMouse(g, x, y, x + TILE, y + TILE, scale, 0.0625f, x - 20, y - 6, mob);
+			net.minecraft.client.gui.screens.social.EntityPortraitWidget.extractEntityInInventoryFollowsMouse(g, x, y, x + TILE, y + TILE, scale, 0.0625f, mob);
 			return;
 		}
 		if (!target.icon().isEmpty()) {

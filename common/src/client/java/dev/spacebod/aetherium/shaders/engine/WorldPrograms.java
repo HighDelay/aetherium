@@ -1,16 +1,16 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import dev.spacebod.aetherium.shaders.AetheriumShaders;
 import dev.spacebod.aetherium.shaders.pipeline.PipelinePrograms;
 import dev.spacebod.aetherium.shaders.pipeline.programs.ShaderKey;
@@ -453,12 +453,12 @@ public final class WorldPrograms implements AutoCloseable {
 		for (int a = 0; a < attachments.length; a++) {
 			GpuFormat format = layout.format(attachments[a]);
 			if (a == 0 && first != null && !nothing && !WorldProgram.isIntegerFormat(format)) {
-				builder.withColorTargetState(a, new ColorTargetState(first.blendFunction(), format, first.writeMask()));
+				builder.withColorTargetState(a, new ColorTargetState(first.blendFunction(), first.writeMask()));
 			} else {
-				builder.withColorTargetState(a, new ColorTargetState(Optional.empty(), format, ColorTargetState.WRITE_NONE));
+				builder.withColorTargetState(a, new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE));
 			}
 		}
-		CompiledRenderPipeline compiled = RenderSystem.getDevice().compilePipeline(builder.build(), shaders, Runnable::run).join().finishCompile();
+		CompiledRenderPipeline compiled = RenderSystem.getPipelineBuilder().compilePipeline(builder.build(), PackPass.subpass(attachments, layout::format, true), shaders).finishCompile();
 		if (compiled == null) {
 			throw new IllegalStateException("could not widen " + vanilla.getLocation() + " to the pack's gbuffer targets");
 		}

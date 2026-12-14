@@ -1,5 +1,7 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
@@ -9,12 +11,21 @@ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.spacebod.aetherium.client.gpu.PackRenderPipeline;
+import dev.spacebod.aetherium.shaders.AetheriumShaders;
+import dev.spacebod.aetherium.shaders.gl.framebuffer.ViewportData;
+import dev.spacebod.aetherium.shaders.gl.state.FogMode;
+import dev.spacebod.aetherium.shaders.pipeline.transform.PatchShaderType;
+import dev.spacebod.aetherium.shaders.pipeline.transform.TransformPatcher;
+import dev.spacebod.aetherium.shaders.pipeline.transform.lowering.TargetImages;
+import dev.spacebod.aetherium.shaders.shaderpack.programs.ProgramSource;
+import dev.spacebod.aetherium.shaders.shaderpack.texture.TextureStage;
+import dev.spacebod.aetherium.shaders.uniforms.CommonUniforms;
+import dev.spacebod.aetherium.shaders.uniforms.custom.CustomUniforms;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -28,17 +39,6 @@ import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import dev.spacebod.aetherium.shaders.AetheriumShaders;
-import dev.spacebod.aetherium.client.gpu.PackRenderPipeline;
-import dev.spacebod.aetherium.shaders.gl.framebuffer.ViewportData;
-import dev.spacebod.aetherium.shaders.gl.state.FogMode;
-import dev.spacebod.aetherium.shaders.pipeline.transform.PatchShaderType;
-import dev.spacebod.aetherium.shaders.pipeline.transform.TransformPatcher;
-import dev.spacebod.aetherium.shaders.pipeline.transform.lowering.TargetImages;
-import dev.spacebod.aetherium.shaders.shaderpack.programs.ProgramSource;
-import dev.spacebod.aetherium.shaders.shaderpack.texture.TextureStage;
-import dev.spacebod.aetherium.shaders.uniforms.CommonUniforms;
-import dev.spacebod.aetherium.shaders.uniforms.custom.CustomUniforms;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
@@ -170,7 +170,7 @@ public final class CompositePass implements AutoCloseable {
 			public void close() {
 			}
 		};
-		CompiledRenderPipeline.Pending pending = RenderSystem.getDevice().compilePipeline(pipeline, shaderSource, Runnable::run).join();
+		CompiledRenderPipeline.Pending pending = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, PackPass.subpass(drawBuffers, format, false), shaderSource);
 		return new Prepared(source, stage, drawBuffers, writesMain, lowered, pipeline, pending, Set.copyOf(blended));
 	}
 

@@ -219,9 +219,9 @@ class Runner:
         for jar in mods.glob("DistantHorizons*.jar"):
             jar.unlink()
         if a.distant_horizons:
-            lod = sorted((ROOT / "libs").glob("DistantHorizons-fabric-*.jar"))
+            lod = sorted((ROOT / "libs").glob("DistantHorizons-fabric-benchmark.jar"))
             if not lod:
-                sys.exit("libs/DistantHorizons-fabric-*.jar missing: run benchmarks/tools/build-lod.sh first")
+                sys.exit("libs/DistantHorizons-fabric-benchmark.jar missing: run benchmarks/tools/build-lod.sh first")
             mods.mkdir(parents=True, exist_ok=True)
             shutil.copy2(lod[0], mods)
         if a.shader_pack and not (RUN_DIR / "shaderpacks" / a.shader_pack).exists():

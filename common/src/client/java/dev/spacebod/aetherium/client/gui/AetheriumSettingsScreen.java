@@ -101,10 +101,10 @@ public final class AetheriumSettingsScreen extends Screen implements SettingsCat
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	public void extractBackground(GuiGraphicsExtractor g) {
 		// In a world, no blur: changes are visible behind the menu.
 		if (minecraft.level == null) {
-			super.extractBackground(g, mouseX, mouseY, a);
+			super.extractBackground(g);
 		}
 	}
 
@@ -157,7 +157,8 @@ public final class AetheriumSettingsScreen extends Screen implements SettingsCat
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		hotspots.clear();
 		hovered = null;
 		pending.entrySet().removeIf(e -> Objects.equals(e.getValue(), e.getKey().applied()));
@@ -178,7 +179,7 @@ public final class AetheriumSettingsScreen extends Screen implements SettingsCat
 		sideX1 = MARGIN + sideWidth;
 		drawSidebar(g, font, MARGIN, MARGIN, sideX1, vh - MARGIN, mx, my);
 		drawMain(g, font, sideX1 + 8, MARGIN, vw - MARGIN, vh - MARGIN, mx, my);
-		super.extractRenderState(g, mx, my, a); // the search box
+		super.extractRenderState(g); // the search box
 		drawToast(g, font);
 		g.pose().popMatrix();
 	}
@@ -758,7 +759,7 @@ public final class AetheriumSettingsScreen extends Screen implements SettingsCat
 			};
 			if (action != null) {
 				action.run();
-				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 0.25f));
+				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f, 0.25f));
 			}
 			return true;
 		}

@@ -39,7 +39,7 @@
   nothing is driven, the game does not quit, the script returns once it is launched. A screenshot is saved 15 s in
   (fabric/run/screenshots/aetherium-play.png). Typical: -Play -ShaderPack <zip>
 .PARAMETER DistantHorizons
-  Runs with the level-of-detail mod (libs/DistantHorizons-fabric-*.jar, built by tools/build-lod.sh) in fabric/run/mods.
+  Runs with the level-of-detail mod (libs/DistantHorizons-fabric-benchmark.jar, staged by tools/build-lod.sh) in fabric/run/mods.
   Without the switch the jar is removed from there, so other runs stay without it.
 .PARAMETER VerifyLight
   Parity check for light.no_map_clone: every published light snapshot is compared with the full map
@@ -206,8 +206,8 @@ function New-Config([string]$profileSpec) {
 $modsDir = Join-Path $runDir "mods"
 Get-ChildItem $modsDir -Filter "DistantHorizons*.jar" -ErrorAction SilentlyContinue | Remove-Item -Force
 if ($DistantHorizons) {
-    $lod = Get-ChildItem (Join-Path $root "libs") -Filter "DistantHorizons-fabric-*.jar" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $lod) { throw "libs/DistantHorizons-fabric-*.jar missing: run benchmarks/tools/build-lod.sh first" }
+    $lod = Get-ChildItem (Join-Path $root "libs") -Filter "DistantHorizons-fabric-benchmark.jar" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $lod) { throw "libs/DistantHorizons-fabric-benchmark.jar missing: run benchmarks/tools/build-lod.sh first" }
     New-Item -ItemType Directory -Force $modsDir | Out-Null
     Copy-Item $lod.FullName $modsDir
 }

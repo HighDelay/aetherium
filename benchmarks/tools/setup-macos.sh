@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# One-shot macOS (Apple silicon) development setup for Aetherium on Minecraft 26.3. Safe to re-run: every step skips
+# One-shot macOS (Apple silicon) development setup for Aetherium on Minecraft 26.4. Safe to re-run: every step skips
 # what is already there.
 #
 #   bash benchmarks/tools/setup-macos.sh            # toolchain check, LOD jars, build, reference packs, compile check
 #   bash benchmarks/tools/setup-macos.sh --vk-debug # also Homebrew's Vulkan loader, MoltenVK and validation layers
 #
-# The game needs nothing Vulkan-related installed: Minecraft 26.3 ships MoltenVK in its LWJGL natives
+# The game needs nothing Vulkan-related installed: Minecraft 26.4 ships MoltenVK in its LWJGL natives
 # (lwjgl-vulkan natives-macos-arm64) and enables VK_KHR_portability_enumeration on macOS itself. The Homebrew Vulkan
 # packages are only for benchmarks/run.py -VkDebug (validation layers) and vulkaninfo.
 set -eu
@@ -55,13 +55,9 @@ step "Executable bits (files committed from Windows)"
 chmod +x gradlew benchmarks/run.py benchmarks/tools/*.sh
 
 step "Level-of-detail jars (libs/)"
-if ls libs/DistantHorizons-fabric-*.jar >/dev/null 2>&1 && ls libs/DistantHorizonsApi-*.jar >/dev/null 2>&1; then
-	ls libs
-else
-	bash benchmarks/tools/build-lod.sh
-fi
+bash benchmarks/tools/build-lod.sh
 
-step "Build (first run downloads and decompiles Minecraft 26.3: a few minutes)"
+step "Build (first run downloads and decompiles Minecraft 26.4: a few minutes)"
 ./gradlew :fabric:build :fabric:devClasses --console=plain -q
 
 step "Reference shader packs"

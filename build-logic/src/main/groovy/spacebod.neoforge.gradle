@@ -59,7 +59,7 @@ tasks.named('sourcesJar', Jar) {
 
 processResources {
 	def version = project.version
-	// Maven-style ranges: the Minecraft series, "[26.3,26.4)", and NeoForge from the version built against up to the
+	// Maven-style ranges: the Minecraft series, "[26.4,26.5)", and NeoForge from the version built against up to the
 	// next series (NeoForge versions follow Minecraft's).
 	def minecraftRange = "[${mcSeries},${mcNextSeries})"
 	def neoforgeRange = "[${project.neoforge_version},${mcNextSeries})"

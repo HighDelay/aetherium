@@ -1,8 +1,8 @@
 package dev.spacebod.aetherium.client.mixin.shaders;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.spacebod.aetherium.shaders.engine.ShaderPackEngine;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(RenderSystem.class)
 abstract class RenderSystemMixin {
 	@Inject(method = "getCompiledPipelineNullable", at = @At("RETURN"))
-	private static void aetherium$record(RenderPipeline pipeline, CallbackInfoReturnable<CompiledRenderPipeline> cir) {
+	private static void aetherium$record(RenderPipeline pipeline, com.mojang.renderpearl.api.pipeline.RenderPassLayout.Subpass subpass, CallbackInfoReturnable<CompiledRenderPipeline> cir) {
 		ShaderPackEngine.get().onCompiledPipeline(pipeline, cir.getReturnValue());
 	}
 }

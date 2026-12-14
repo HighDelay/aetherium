@@ -1,17 +1,16 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -143,7 +142,7 @@ public final class DepthTargets implements AutoCloseable {
 		ensure(which);
 		source[which] = which;
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(RenderPassDescriptor.builder(() -> "Aetherium Shaders depthtex" + which).withColorAttachment(views[which]).build())) {
+				.createRenderPass(new PackPass(() -> "Aetherium Shaders depthtex" + which).withColorAttachment(views[which]).build())) {
 			pass.setPipeline(pipeline);
 			pass.setUniform("Depth", vanillaDepth, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
 			pass.setVertexBuffer(0, quad.slice());
@@ -168,7 +167,7 @@ public final class DepthTargets implements AutoCloseable {
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withDepthStencilState(Optional.empty())
 				.withCull(false)
-				.withColorTargetState(0, new ColorTargetState(Optional.empty(), GpuFormat.R32_FLOAT, 15))
+				.withColorTargetState(0, new ColorTargetState(Optional.empty(), 15))
 				.build();
 		ShaderSource source = new ShaderSource() {
 			@Override
@@ -185,7 +184,7 @@ public final class DepthTargets implements AutoCloseable {
 			public void close() {
 			}
 		};
-		CompiledRenderPipeline compiled = RenderSystem.getDevice().compilePipeline(pipeline, source, Runnable::run).join().finishCompile();
+		CompiledRenderPipeline compiled = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, PackPass.color(GpuFormat.R32_FLOAT), source).finishCompile();
 		if (compiled == null) {
 			throw new IllegalStateException("Aetherium Shaders: depth conversion pipeline failed to build");
 		}

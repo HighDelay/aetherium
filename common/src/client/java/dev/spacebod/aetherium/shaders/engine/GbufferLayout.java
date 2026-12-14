@@ -139,9 +139,9 @@ public final class GbufferLayout implements TargetLayout {
 	 * {@code taken}: when not null, each attachment carries its target's pending frame-start clear as its load operation
 	 * ({@link PackTargets#loadClear}), and the clear colour is stored at the target's index (null where none was taken).
 	 */
-	public RenderPassDescriptor redirect(RenderPassDescriptor vanilla, @Nullable Vector4fc @Nullable [] taken) {
+	public RenderPassDescriptor redirect(RenderPassDescriptor vanilla, @Nullable Vector4fc @Nullable [] taken, GpuTextureView mainDepth) {
 		Supplier<String> label = vanilla.label();
-		RenderPassDescriptor.Builder builder = RenderPassDescriptor.builder(() -> "Aetherium Shaders gbuffers (" + label.get() + ")");
+		PackPass builder = new PackPass(() -> "Aetherium Shaders gbuffers (" + label.get() + ")");
 		RenderPass.RenderArea area = vanilla.renderArea();
 		for (int target : attachments) {
 			GpuTextureView view = targets.attachmentView(target);
@@ -153,9 +153,12 @@ public final class GbufferLayout implements TargetLayout {
 			}
 			builder.withColorAttachment(view, clear);
 		}
-		RenderPassDescriptor.Attachment<OptionalDouble> depth = vanilla.depthAttachment();
+		RenderPassDescriptor.Attachment depth = PackPass.depth(vanilla);
 		if (depth != null) {
-			builder.withDepthAttachment(depth.textureView(), depth.clearValue());
+			builder.withDepthAttachment(depth);
+		} else {
+			// See-through draws still use the same compiled subpass as other world geometry.
+			builder.withDepthAttachment(mainDepth, OptionalDouble.empty());
 		}
 		builder.withRenderArea(vanilla.renderArea());
 		return builder.build();

@@ -48,3 +48,12 @@ dependencies {
 }
 
 microbenchTask('targetImageChecks', 'dev.spacebod.aetherium.shaders.engine.TargetImageFixtures', 'Checks target image formats and allocation flags')
+
+// Optional benchmark dependency, kept out of the release jars.
+def benchmarkLod = configurations.create('benchmarkLod')
+dependencies.add(benchmarkLod.name, "maven.modrinth:distanthorizons:${project.distant_horizons_version}")
+tasks.register('stageLod', Copy) {
+	from benchmarkLod
+	into rootProject.file('libs')
+	rename { 'DistantHorizons-fabric-benchmark.jar' }
+}

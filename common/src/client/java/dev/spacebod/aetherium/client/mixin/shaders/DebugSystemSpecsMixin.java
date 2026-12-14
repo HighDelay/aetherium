@@ -2,8 +2,8 @@ package dev.spacebod.aetherium.client.mixin.shaders;
 
 import dev.spacebod.aetherium.shaders.engine.ShaderPackEngine;
 import net.minecraft.client.gui.components.debug.DebugEntrySystemSpecs;
+import net.minecraft.client.gui.components.debug.DebugGroup;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.jspecify.annotations.Nullable;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DebugEntrySystemSpecs.class)
 abstract class DebugSystemSpecsMixin {
 	@Unique
-	private static final Identifier GROUP = Identifier.fromNamespaceAndPath("aetherium", "shaders");
+	private static final DebugGroup GROUP = DebugGroup.Builder.titled("Aetherium").build();
 
 	@Inject(method = "display", at = @At("RETURN"))
 	private void aetherium$shaderLines(DebugScreenDisplayer displayer, @Nullable Level serverOrClientLevel, @Nullable LevelChunk clientChunk,

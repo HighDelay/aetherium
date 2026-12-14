@@ -4,7 +4,7 @@ visual checks against the dev client.
 Game dir: fabric/run-vanilla. On every launch it copies fabric/run/options.txt (same video settings as the dev client)
 and a fresh copy of the golden world, then opens that world directly (quick play). Offline account, so singleplayer only.
 
-Usage: python benchmarks/tools/run-vanilla.py [--world overworld-a-rd16] [--backend vulkan|opengl] [--version 26.3]
+Usage: python benchmarks/tools/run-vanilla.py [--world overworld-a-rd16] [--backend vulkan|opengl] [--version 26.4]
 """
 import argparse
 import json
@@ -75,7 +75,7 @@ def find_library(lib):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="26.3")
+    ap.add_argument("--version", default="26.4")
     ap.add_argument("--world", default="overworld-a-rd16")
     ap.add_argument("--backend", default="vulkan", choices=["vulkan", "opengl"])
     ap.add_argument("--width", type=int, default=1920)

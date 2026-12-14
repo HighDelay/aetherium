@@ -1,6 +1,6 @@
 // Applied by all three subprojects of the mod (common, fabric, neoforge).
 //
-// The jars target one Minecraft series, derived from minecraft_version (26.3, 26.3-rc-3 -> 26.3). The series drives
+// The jars target one Minecraft series, derived from minecraft_version (26.4, 26.4-rc-3 -> 26.4). The series drives
 // the "+mc<series>" part of the version and the minecraft dependency range written into each loader's metadata.
 plugins {
 	id 'java-library'
@@ -25,11 +25,9 @@ ext.commonSrc = { String sourceSet, String kind ->
 // common/ and bundled jar-in-jar by the loader projects.
 ext.shaderLibraries = ['org.antlr:antlr4-runtime:4.13.1', 'io.github.douira:glsl-transformer:3.0.0-pre3', 'org.anarres:jcpp:1.4.14']
 
-// Level-of-detail compatibility (dev.spacebod.aetherium.shaders.compat.lod): compiled against the LOD mod's jar in
-// libs/ (built by benchmarks/tools/build-lod.sh), never bundled. The classes that touch it load only when the mod is
-// installed. Only a Fabric build of that jar exists in libs/; its API classes are the same for compiling NeoForge.
+// Distant Horizons is optional at runtime. Both loaders compile against its published API.
 ext.addLodCompileOnly = {
-	def lod = fileTree(dir: rootProject.file('libs'), include: 'DistantHorizons-fabric-*.jar')
+	def lod = "maven.modrinth:distanthorizons:${project.distant_horizons_version}"
 	dependencies.add('compileOnly', lod)
 	if (configurations.findByName('clientCompileOnly') != null) {
 		dependencies.add('clientCompileOnly', lod)

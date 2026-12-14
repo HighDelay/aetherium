@@ -1,7 +1,7 @@
 package dev.spacebod.aetherium.shaders.compat.lod;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.spacebod.aetherium.shaders.pipeline.programs.ShaderKey;
 import dev.spacebod.aetherium.shaders.uniforms.CapturedRenderingState;
@@ -100,12 +100,12 @@ public final class LodCompat {
 
 	/** Whether a render pass about to open is the mod's terrain pass. */
 	public static boolean isTerrainPass(RenderPassDescriptor descriptor) {
-		return PRESENT && descriptor.colorAttachments().size() == 1 && TERRAIN_PASS.equals(descriptor.label().get());
+		return PRESENT && descriptor.layout().subpass(0).colorAttachments().size() == 1 && TERRAIN_PASS.equals(descriptor.label().get());
 	}
 
 	/** Whether a render pass about to open draws LOD geometry into the mod's targets (terrain or generic objects). */
 	public static boolean isLodPass(RenderPassDescriptor descriptor) {
-		if (!PRESENT || descriptor.colorAttachments().size() != 1) {
+		if (!PRESENT || descriptor.layout().subpass(0).colorAttachments().size() != 1) {
 			return false;
 		}
 		String label = descriptor.label().get();

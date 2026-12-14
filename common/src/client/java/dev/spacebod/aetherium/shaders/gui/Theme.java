@@ -68,7 +68,7 @@ public final class Theme {
 	public static List<String> wrap(Font font, String text, int width, int maxLines) {
 		List<String> lines = new ArrayList<>();
 		for (FormattedText part : font.getSplitter().splitLines(text, Math.max(1, width), Style.EMPTY)) {
-			lines.add(part.getString());
+			lines.add(part.getString(Integer.MAX_VALUE));
 		}
 		if (lines.size() <= maxLines) {
 			return lines;

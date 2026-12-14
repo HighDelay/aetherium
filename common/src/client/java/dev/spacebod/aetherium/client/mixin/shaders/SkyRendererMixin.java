@@ -37,7 +37,7 @@ abstract class SkyRendererMixin {
 	}
 
 	private static boolean aetherium$cameraInFluid() {
-		return Minecraft.getInstance().gameRenderer.mainCamera().getFluidInCamera() != FogType.NONE;
+		return Minecraft.getInstance().gameRenderer.mainCamera().getFogType() != FogType.NONE;
 	}
 
 	@Inject(method = "render", at = @At("HEAD"))
@@ -88,7 +88,7 @@ abstract class SkyRendererMixin {
 		aetherium$phase(WorldRenderingPhase.STARS);
 	}
 
-	@Inject(method = "renderDarkDisc", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "renderSkyOccluder", at = @At("HEAD"), cancellable = true)
 	private void aetherium$void(CallbackInfo ci) {
 		if (ShaderPackEngine.get().activeDirectives() == null) {
 			return;

@@ -11,17 +11,8 @@
 
 ## Building
 
-You need JDK 25 (Gradle provisions it through the toolchain), Git and Bash. On Windows, Git Bash works.
-
-The Distant Horizons compatibility code compiles against that mod's jar, which is not committed. Build it once after
-cloning:
-
-```bash
-bash benchmarks/tools/build-lod.sh
-```
-
-This fetches the mod's source at a pinned commit into `build/lod-src`, builds it and copies the jars into `libs/`
-(gitignored). Bump the pin in the script to move to a newer version. Then build both loader jars:
+Use JDK 25. Gradle downloads the optional Distant Horizons compile dependency from Modrinth.
+For benchmarks with Distant Horizons, run `bash benchmarks/tools/build-lod.sh` to copy that jar into `libs/`.
 
 ```bash
 ./gradlew :fabric:build :neoforge:build
@@ -101,7 +92,7 @@ Use `-Play` for a hands-on session in the benchmark world, and `-ShaderPack <zip
 
 ## How a change is made
 
-1. **Check the game first.** Make sure vanilla 26.3 (or Sodium) does not already do it.
+1. **Check the game first.** Make sure vanilla 26.4 (or Sodium) does not already do it.
 2. **Make it a switch.** An optimisation is a mixin package `mixin/opt/<id>` or a runtime check, plus an entry in
    `Optimisations` and a name and description in `SettingsCatalog`.
 3. **Prove it without the game.** Add a parity test, a microbenchmark or a compile fixture.

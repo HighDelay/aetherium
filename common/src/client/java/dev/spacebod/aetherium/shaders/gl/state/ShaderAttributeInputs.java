@@ -1,7 +1,7 @@
 package dev.spacebod.aetherium.shaders.gl.state;
 
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 public class ShaderAttributeInputs {
 	private boolean ie;

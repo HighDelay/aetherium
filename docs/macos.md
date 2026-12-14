@@ -1,6 +1,6 @@
 # macOS (Apple silicon)
 
-Minecraft 26.3 runs its Vulkan renderer on macOS through MoltenVK, which ships with the game's own native libraries.
+Minecraft 26.4 runs its Vulkan renderer on macOS through MoltenVK, which ships with the game's own native libraries.
 No Vulkan SDK is needed to build or play.
 
 - [Playing](#playing)

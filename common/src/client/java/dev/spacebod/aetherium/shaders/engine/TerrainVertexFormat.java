@@ -1,7 +1,7 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import org.lwjgl.system.MemoryUtil;
 
 /**

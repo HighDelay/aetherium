@@ -1,19 +1,18 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -44,7 +43,7 @@ import org.jspecify.annotations.Nullable;
  * inside the same object (the frame graph and the sky hold the object, not its textures), and its size fields follow.
  * A change of scale is a resize of all of that, as a window resize is: no pack reload.
  * <p>
- * The swap starts where {@code GameRenderer.render} clears the main target for the frame, and ends when
+ * The swap starts at the start of {@code GameRenderer.renderLevel}, and ends when
  * {@code renderLevel} returns: the level, the hand, the pack's composite and final passes and vanilla's screen effects
  * all draw at the scaled size; the entity outline blit, post effects, the world screenshot and the interface come after
  * and see the window-sized target. The entity outline target keeps the window's size (its pass has no depth
@@ -146,7 +145,7 @@ public final class RenderScale {
 	}
 
 	/**
-	 * Where the frame clears the main target: hands the target the scaled set when this frame is scaled, and answers
+	 * Before the main pass clears its attachments: hands the target the scaled set when this frame is scaled, and answers
 	 * whether it did (the clear then lands on the scaled set).
 	 */
 	public static boolean beginWorld(RenderTarget main, GameRenderState state) {
@@ -245,7 +244,7 @@ public final class RenderScale {
 
 	private static void draw(String label, CompiledRenderPipeline pipeline, GpuTextureView source, GpuTextureView destination, FilterMode filter) {
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(RenderPassDescriptor.builder(() -> label).withColorAttachment(destination).build())) {
+				.createRenderPass(new PackPass(() -> label).withColorAttachment(destination).build())) {
 			pass.setPipeline(pipeline);
 			pass.setUniform(SOURCE_SAMPLER, source, RenderSystem.getSamplerCache().getClampToEdge(filter));
 			pass.setVertexBuffer(0, quad.slice());
@@ -351,7 +350,7 @@ public final class RenderScale {
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withDepthStencilState(Optional.empty())
 				.withCull(false)
-				.withColorTargetState(0, new ColorTargetState(Optional.empty(), format, 15))
+				.withColorTargetState(0, new ColorTargetState(Optional.empty(), 15))
 				.build();
 		ShaderSource source = new ShaderSource() {
 			@Override
@@ -368,7 +367,7 @@ public final class RenderScale {
 			public void close() {
 			}
 		};
-		CompiledRenderPipeline compiled = RenderSystem.getDevice().compilePipeline(pipeline, source, Runnable::run).join().finishCompile();
+		CompiledRenderPipeline compiled = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, PackPass.color(format), source).finishCompile();
 		if (compiled == null) {
 			throw new IllegalStateException("the " + name + " pipeline for " + format + " failed to build");
 		}

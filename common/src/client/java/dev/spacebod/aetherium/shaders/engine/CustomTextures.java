@@ -61,7 +61,7 @@ final class CustomTextures implements AutoCloseable {
 		}
 
 		void refresh() {
-			view = Minecraft.getInstance().getTextureManager().getTexture(id).getTextureView();
+			view = Minecraft.getInstance().getTextureManager().getTexture(id).textureView();
 		}
 
 		GpuTextureView view() {
@@ -186,7 +186,7 @@ final class CustomTextures implements AutoCloseable {
 				try {
 					GpuTexture texture = RenderSystem.getDevice().createTexture(() -> "Aetherium Shaders custom " + sampler,
 							GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, GpuFormat.RGBA8_UNORM, image.getWidth(), image.getHeight(), 1, 1);
-					RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, image);
+					image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture);
 					return own(texture, png.getFilteringData());
 				} finally {
 					image.close();

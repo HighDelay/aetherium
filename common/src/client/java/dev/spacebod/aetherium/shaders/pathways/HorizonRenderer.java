@@ -1,22 +1,19 @@
 package dev.spacebod.aetherium.shaders.pathways;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import dev.spacebod.aetherium.shaders.engine.RenderPhase;
 import dev.spacebod.aetherium.shaders.engine.ShaderPackEngine;
+import dev.spacebod.aetherium.shaders.pipeline.WorldPipelines;
 import dev.spacebod.aetherium.shaders.pipeline.WorldRenderingPhase;
 import dev.spacebod.aetherium.shaders.shaderpack.properties.PackDirectives;
 import dev.spacebod.aetherium.shaders.uniforms.CapturedRenderingState;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.util.Optional;
-import java.util.OptionalDouble;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -61,10 +58,10 @@ public final class HorizonRenderer {
 	}
 
 	/**
-	 * Draws the horizon into {@code target} (re-targeted to the pack's gbuffers while a pack draws the world), with the
+	 * Draws the horizon into {@code pass} (re-targeted to the pack's gbuffers while a pack draws the world), with the
 	 * sky's fog bound.
 	 */
-	public static void draw(RenderTarget target, GpuBufferSlice skyFog) {
+	public static void draw(RenderPass pass) {
 		if (!shouldDraw()) {
 			return;
 		}
@@ -81,12 +78,9 @@ public final class HorizonRenderer {
 		Vector3d fog = CapturedRenderingState.INSTANCE.getFogColor();
 		GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
 				new Matrix4f(CapturedRenderingState.INSTANCE.getGbufferModelView()), new Vector4f((float) fog.x, (float) fog.y, (float) fog.z, 1.0F));
-		RenderSystem.setShaderFog(skyFog);
 		RenderPhase.override(WorldRenderingPhase.SKY);
-		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Horizon",
-				target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-			RenderSystem.bindDefaultUniforms(pass);
-			pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SKY));
+		try {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(WorldPipelines.SKY, pass.activeSubpass()));
 			pass.setUniform("DynamicTransforms", transforms);
 			pass.setVertexBuffer(0, vertices.slice());
 			pass.draw(VERTICES, 1, 0, 0);

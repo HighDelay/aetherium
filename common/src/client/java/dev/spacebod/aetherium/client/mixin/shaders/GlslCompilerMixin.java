@@ -1,11 +1,11 @@
 package dev.spacebod.aetherium.client.mixin.shaders;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.frontend.shaders.GlslCompiler;
-import com.mojang.renderpearl.frontend.shaders.SPIRVModule;
+import com.mojang.blaze3d.pipeline.GlslCompiler;
+import com.mojang.renderpearl.api.device.DeviceInfo;
 import dev.spacebod.aetherium.client.gpu.GeometryStages;
 import dev.spacebod.aetherium.client.gpu.PackModules;
 import java.nio.ByteBuffer;
@@ -34,11 +34,11 @@ abstract class GlslCompilerMixin {
 	}
 
 	@WrapOperation(method = "compileToSpv", at = @At(value = "INVOKE",
-			target = "Lcom/mojang/renderpearl/frontend/shaders/GlslCompiler;createBaseShaderOptions()J"))
-	private long aetherium$options(GlslCompiler compiler, Operation<Long> original, @Local(argsOnly = true, ordinal = 0) String name) {
+			target = "Lcom/mojang/blaze3d/pipeline/GlslCompiler;createBaseShaderOptions(Lcom/mojang/renderpearl/api/device/DeviceInfo;)J"))
+	private long aetherium$options(GlslCompiler compiler, DeviceInfo info, Operation<Long> original, @Local(argsOnly = true, ordinal = 0) String name) {
 		aetherium$ours.set(PackModules.ours(name));
 		try {
-			return original.call(compiler);
+			return original.call(compiler, info);
 		} finally {
 			aetherium$ours.set(false);
 		}
@@ -52,9 +52,8 @@ abstract class GlslCompilerMixin {
 		}
 	}
 
-	@WrapOperation(method = "compileToSpv", at = @At(value = "NEW", target = "com/mojang/renderpearl/frontend/shaders/SPIRVModule"))
-	private SPIRVModule aetherium$zeroLocals(ByteBuffer spirv, ShaderType type, Operation<SPIRVModule> original,
-			@Local(argsOnly = true, ordinal = 0) String name) {
-		return original.call(PackModules.ours(name) ? PackModules.patch(spirv) : spirv, type);
+	@ModifyReturnValue(method = "compileToSpv", at = @At("RETURN"))
+	private ByteBuffer aetherium$zeroLocals(ByteBuffer spirv, @Local(argsOnly = true, ordinal = 0) String name) {
+		return PackModules.ours(name) ? PackModules.patch(spirv) : spirv;
 	}
 }

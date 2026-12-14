@@ -1,6 +1,6 @@
 package dev.spacebod.aetherium.shaders.pipeline;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.spacebod.aetherium.shaders.compat.lod.LodCompat;
 import dev.spacebod.aetherium.shaders.pipeline.programs.ShaderKey;
 import java.util.ArrayList;
@@ -9,13 +9,10 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.renderer.RenderPipelines;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Which pack program replaces each vanilla 26.3 pipeline in the main and shadow passes (26.3 names: the
- * {@code *_TERRAIN_MULTIDRAW} variants, {@code TEXT_GRAYSCALE_*} for the intensity pipelines, a single
- * {@code WEATHER}). A pipeline missing here is drawn with its own vanilla shader, widened to the pack's gbuffer targets
+ * Maps the variants in {@link WorldPipelines} to pack programs for the main and shadow passes. A pipeline missing here is drawn with its own vanilla shader, widened to the pack's gbuffer targets
  * (it writes the first one only).
  */
 public final class PipelinePrograms {
@@ -50,119 +47,119 @@ public final class PipelinePrograms {
 	private static final List<RenderPipeline> SHADOW_ORDER = new ArrayList<>();
 
 	static {
-		main(RenderPipelines.SOLID_BLOCK, ShaderKey.TERRAIN_SOLID);
-		main(RenderPipelines.CUTOUT_BLOCK, ShaderKey.TERRAIN_CUTOUT);
-		main(RenderPipelines.SOLID_TERRAIN, ShaderKey.TERRAIN_SOLID);
-		main(RenderPipelines.SOLID_TERRAIN_MULTIDRAW, ShaderKey.TERRAIN_SOLID);
-		main(RenderPipelines.CUTOUT_TERRAIN, ShaderKey.TERRAIN_CUTOUT);
-		main(RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW, ShaderKey.TERRAIN_CUTOUT);
-		main(RenderPipelines.TRANSLUCENT_TERRAIN, ShaderKey.TERRAIN_TRANSLUCENT);
-		main(RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW, ShaderKey.TERRAIN_TRANSLUCENT);
-		main(RenderPipelines.TRANSLUCENT_BLOCK, ShaderKey.MOVING_BLOCK);
-		main(RenderPipelines.WORLD_BORDER, ShaderKey.TEXTURED);
-		mainChoice(RenderPipelines.ENTITY_CUTOUT, PipelinePrograms::cutout);
-		mainChoice(RenderPipelines.ENTITY_CUTOUT_CULL, PipelinePrograms::cutout);
-		mainChoice(RenderPipelines.ENTITY_CUTOUT_DISSOLVE, PipelinePrograms::cutout);
-		mainChoice(RenderPipelines.ENTITY_TRANSLUCENT_CULL, PipelinePrograms::translucent);
-		mainChoice(RenderPipelines.ITEM_TRANSLUCENT, PipelinePrograms::itemTranslucent);
-		mainChoice(RenderPipelines.ITEM_CUTOUT, PipelinePrograms::cutout);
-		mainChoice(RenderPipelines.ENTITY_TRANSLUCENT, PipelinePrograms::translucent);
-		mainChoice(RenderPipelines.ENTITY_SHADOW, PipelinePrograms::translucent);
-		main(RenderPipelines.LINES, ShaderKey.LINES);
-		main(RenderPipelines.LINES_TRANSLUCENT, ShaderKey.LINES);
-		main(RenderPipelines.SECONDARY_BLOCK_OUTLINE, ShaderKey.LINES);
-		main(RenderPipelines.LINES_DEPTH_BIAS, ShaderKey.LINES);
-		main(RenderPipelines.LINES_TRANSLUCENT_NO_DEPTH_WRITE, ShaderKey.LINES);
-		main(RenderPipelines.STARS, ShaderKey.SKY_BASIC);
-		main(RenderPipelines.SUNRISE_SUNSET, ShaderKey.SKY_BASIC_COLOR);
-		main(RenderPipelines.SKY, ShaderKey.SKY_BASIC);
-		main(RenderPipelines.CELESTIAL, ShaderKey.SKY_TEXTURED);
-		main(RenderPipelines.OPAQUE_PARTICLE, ShaderKey.PARTICLES);
-		main(RenderPipelines.TRANSLUCENT_PARTICLE, ShaderKey.PARTICLES_TRANS);
-		main(RenderPipelines.WATER_MASK, ShaderKey.BASIC);
-		main(RenderPipelines.GLINT, ShaderKey.GLINT);
-		mainChoice(RenderPipelines.ARMOR_CUTOUT_NO_CULL, PipelinePrograms::cutout);
-		main(RenderPipelines.EYES, ShaderKey.ENTITIES_EYES);
-		main(RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE, ShaderKey.ENTITIES_EYES_TRANS);
-		mainChoice(RenderPipelines.ARMOR_DECAL_CUTOUT_NO_CULL, PipelinePrograms::cutout);
-		mainChoice(RenderPipelines.WOLF_ARMOR_CRACKS, PipelinePrograms::translucent);
-		mainChoice(RenderPipelines.BREEZE_WIND, PipelinePrograms::translucent);
-		mainChoice(RenderPipelines.ENTITY_SOLID, PipelinePrograms::solid);
-		mainChoice(RenderPipelines.ENTITY_SOLID_Z_OFFSET_FORWARD, PipelinePrograms::solid);
-		main(RenderPipelines.END_GATEWAY, ShaderKey.BLOCK_ENTITY);
-		main(RenderPipelines.ENERGY_SWIRL, ShaderKey.ENTITIES_CUTOUT);
-		main(RenderPipelines.END_CRYSTAL_BEAM, ShaderKey.ENTITIES_CUTOUT);
-		main(RenderPipelines.ENTITY_CUTOUT_Z_OFFSET, ShaderKey.ENTITIES_CUTOUT);
-		main(RenderPipelines.LIGHTNING, ShaderKey.LIGHTNING);
-		main(RenderPipelines.DRAGON_RAYS, ShaderKey.LIGHTNING);
-		main(RenderPipelines.BEACON_BEAM_OPAQUE, ShaderKey.BEACON);
-		main(RenderPipelines.BEACON_BEAM_TRANSLUCENT, ShaderKey.BEACON);
-		main(RenderPipelines.END_PORTAL, ShaderKey.BLOCK_ENTITY);
-		main(RenderPipelines.END_SKY, ShaderKey.SKY_TEXTURED);
-		main(RenderPipelines.WEATHER, ShaderKey.WEATHER);
-		mainChoice(RenderPipelines.TEXT, PipelinePrograms::text);
-		mainChoice(RenderPipelines.TEXT_POLYGON_OFFSET, PipelinePrograms::text);
-		mainChoice(RenderPipelines.TEXT_SEE_THROUGH, PipelinePrograms::text);
-		mainChoice(RenderPipelines.TEXT_GRAYSCALE, PipelinePrograms::text);
-		mainChoice(RenderPipelines.TEXT_GRAYSCALE_POLYGON_OFFSET, PipelinePrograms::text);
-		mainChoice(RenderPipelines.TEXT_GRAYSCALE_SEE_THROUGH, PipelinePrograms::text);
-		main(RenderPipelines.CRUMBLING, ShaderKey.CRUMBLING);
-		main(RenderPipelines.LEASH, ShaderKey.LEASH);
-		main(RenderPipelines.CLOUDS, ShaderKey.CLOUDS);
-		main(RenderPipelines.FLAT_CLOUDS, ShaderKey.CLOUDS);
-		mainChoice(RenderPipelines.BANNER_PATTERN, PipelinePrograms::translucent);
+		main(WorldPipelines.SOLID_BLOCK, ShaderKey.TERRAIN_SOLID);
+		main(WorldPipelines.CUTOUT_BLOCK, ShaderKey.TERRAIN_CUTOUT);
+		main(WorldPipelines.SOLID_TERRAIN, ShaderKey.TERRAIN_SOLID);
+		main(WorldPipelines.SOLID_TERRAIN_MULTIDRAW, ShaderKey.TERRAIN_SOLID);
+		main(WorldPipelines.CUTOUT_TERRAIN, ShaderKey.TERRAIN_CUTOUT);
+		main(WorldPipelines.CUTOUT_TERRAIN_MULTIDRAW, ShaderKey.TERRAIN_CUTOUT);
+		main(WorldPipelines.TRANSLUCENT_TERRAIN, ShaderKey.TERRAIN_TRANSLUCENT);
+		main(WorldPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW, ShaderKey.TERRAIN_TRANSLUCENT);
+		main(WorldPipelines.TRANSLUCENT_BLOCK, ShaderKey.MOVING_BLOCK);
+		main(WorldPipelines.WORLD_BORDER, ShaderKey.TEXTURED);
+		mainChoice(WorldPipelines.ENTITY_CUTOUT, PipelinePrograms::cutout);
+		mainChoice(WorldPipelines.ENTITY_CUTOUT_CULL, PipelinePrograms::cutout);
+		mainChoice(WorldPipelines.ENTITY_CUTOUT_DISSOLVE, PipelinePrograms::cutout);
+		mainChoice(WorldPipelines.ENTITY_TRANSLUCENT_CULL, PipelinePrograms::translucent);
+		mainChoice(WorldPipelines.ITEM_TRANSLUCENT, PipelinePrograms::itemTranslucent);
+		mainChoice(WorldPipelines.ITEM_CUTOUT, PipelinePrograms::cutout);
+		mainChoice(WorldPipelines.ENTITY_TRANSLUCENT, PipelinePrograms::translucent);
+		mainChoice(WorldPipelines.ENTITY_SHADOW, PipelinePrograms::translucent);
+		main(WorldPipelines.LINES, ShaderKey.LINES);
+		main(WorldPipelines.LINES_TRANSLUCENT, ShaderKey.LINES);
+
+		main(WorldPipelines.LINES_DEPTH_BIAS, ShaderKey.LINES);
+		main(WorldPipelines.LINES_TRANSLUCENT_NO_DEPTH_WRITE, ShaderKey.LINES);
+		main(WorldPipelines.STARS, ShaderKey.SKY_BASIC);
+		main(WorldPipelines.SUNRISE_SUNSET, ShaderKey.SKY_BASIC_COLOR);
+		main(WorldPipelines.SKY, ShaderKey.SKY_BASIC);
+		main(WorldPipelines.SKY_OCCLUDER, ShaderKey.SKY_BASIC);
+		main(WorldPipelines.CELESTIAL, ShaderKey.SKY_TEXTURED);
+		main(WorldPipelines.OPAQUE_PARTICLE, ShaderKey.PARTICLES);
+		main(WorldPipelines.TRANSLUCENT_PARTICLE, ShaderKey.PARTICLES_TRANS);
+		main(WorldPipelines.WATER_MASK, ShaderKey.BASIC);
+		main(WorldPipelines.GLINT, ShaderKey.GLINT);
+		mainChoice(WorldPipelines.ARMOR_CUTOUT_NO_CULL, PipelinePrograms::cutout);
+		main(WorldPipelines.EYES, ShaderKey.ENTITIES_EYES);
+		main(WorldPipelines.ENTITY_TRANSLUCENT_EMISSIVE, ShaderKey.ENTITIES_EYES_TRANS);
+		mainChoice(WorldPipelines.ARMOR_DECAL_CUTOUT_NO_CULL, PipelinePrograms::cutout);
+		mainChoice(WorldPipelines.WOLF_ARMOR_CRACKS, PipelinePrograms::translucent);
+		mainChoice(WorldPipelines.BREEZE_WIND, PipelinePrograms::translucent);
+		mainChoice(WorldPipelines.ENTITY_SOLID, PipelinePrograms::solid);
+		main(WorldPipelines.END_GATEWAY, ShaderKey.BLOCK_ENTITY);
+		main(WorldPipelines.ENERGY_SWIRL, ShaderKey.ENTITIES_CUTOUT);
+		main(WorldPipelines.END_CRYSTAL_BEAM, ShaderKey.ENTITIES_CUTOUT);
+
+		main(WorldPipelines.LIGHTNING, ShaderKey.LIGHTNING);
+		main(WorldPipelines.DRAGON_RAYS, ShaderKey.LIGHTNING);
+		main(WorldPipelines.BEACON_BEAM_OPAQUE, ShaderKey.BEACON);
+		main(WorldPipelines.BEACON_BEAM_TRANSLUCENT, ShaderKey.BEACON);
+		main(WorldPipelines.END_PORTAL, ShaderKey.BLOCK_ENTITY);
+		main(WorldPipelines.END_SKY, ShaderKey.SKY_TEXTURED);
+		main(WorldPipelines.WEATHER, ShaderKey.WEATHER);
+		mainChoice(WorldPipelines.TEXT, PipelinePrograms::text);
+		mainChoice(WorldPipelines.TEXT_POLYGON_OFFSET, PipelinePrograms::text);
+		mainChoice(WorldPipelines.TEXT_SEE_THROUGH, PipelinePrograms::text);
+		mainChoice(WorldPipelines.TEXT_GRAYSCALE, PipelinePrograms::text);
+		mainChoice(WorldPipelines.TEXT_GRAYSCALE_POLYGON_OFFSET, PipelinePrograms::text);
+		mainChoice(WorldPipelines.TEXT_GRAYSCALE_SEE_THROUGH, PipelinePrograms::text);
+		main(WorldPipelines.CRUMBLING, ShaderKey.CRUMBLING);
+		main(WorldPipelines.LEASH, ShaderKey.LEASH);
+		main(WorldPipelines.CLOUDS, ShaderKey.CLOUDS);
+		main(WorldPipelines.FLAT_CLOUDS, ShaderKey.CLOUDS);
+		mainChoice(WorldPipelines.BANNER_PATTERN, PipelinePrograms::translucent);
 		// 26.3 draws the enchantment glint in the same draw (GLINT define): the pack's base program lights the item and
 		// adds vanilla's glint term itself, or, when the pack has gbuffers_armor_glint, that program draws the glint over
 		// the item right after (WorldPrograms.glint).
-		mainChoice(RenderPipelines.ITEM_CUTOUT_GLINT, PipelinePrograms::cutout);
-		mainChoice(RenderPipelines.ITEM_CUTOUT_GLINT_SPECIAL, PipelinePrograms::cutout);
-		mainChoice(RenderPipelines.ITEM_TRANSLUCENT_GLINT, PipelinePrograms::itemTranslucent);
-		mainChoice(RenderPipelines.ITEM_TRANSLUCENT_GLINT_SPECIAL, PipelinePrograms::itemTranslucent);
-		mainChoice(RenderPipelines.ENTITY_SOLID_GLINT, PipelinePrograms::solid);
-		mainChoice(RenderPipelines.ARMOR_CUTOUT_NO_CULL_GLINT, PipelinePrograms::cutout);
+		mainChoice(WorldPipelines.ITEM_CUTOUT_GLINT, PipelinePrograms::cutout);
+		mainChoice(WorldPipelines.ITEM_CUTOUT_GLINT_SPECIAL, PipelinePrograms::cutout);
+		mainChoice(WorldPipelines.ITEM_TRANSLUCENT_GLINT, PipelinePrograms::itemTranslucent);
+		mainChoice(WorldPipelines.ITEM_TRANSLUCENT_GLINT_SPECIAL, PipelinePrograms::itemTranslucent);
+		mainChoice(WorldPipelines.ENTITY_SOLID_GLINT, PipelinePrograms::solid);
+		mainChoice(WorldPipelines.ARMOR_CUTOUT_NO_CULL_GLINT, PipelinePrograms::cutout);
 
-		shadow(RenderPipelines.SOLID_BLOCK, ShaderKey.SHADOW_TERRAIN_CUTOUT);
-		shadow(RenderPipelines.SOLID_TERRAIN, ShaderKey.SHADOW_TERRAIN_CUTOUT);
-		shadow(RenderPipelines.SOLID_TERRAIN_MULTIDRAW, ShaderKey.SHADOW_TERRAIN_CUTOUT);
-		shadow(RenderPipelines.CUTOUT_TERRAIN, ShaderKey.SHADOW_TERRAIN_CUTOUT);
-		shadow(RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW, ShaderKey.SHADOW_TERRAIN_CUTOUT);
-		shadow(RenderPipelines.TRANSLUCENT_TERRAIN, ShaderKey.SHADOW_TRANSLUCENT);
-		shadow(RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW, ShaderKey.SHADOW_TRANSLUCENT);
-		shadow(RenderPipelines.CUTOUT_BLOCK, ShaderKey.SHADOW_TERRAIN_CUTOUT);
-		shadow(RenderPipelines.TRANSLUCENT_BLOCK, ShaderKey.SHADOW_TRANSLUCENT);
-		for (RenderPipeline entity : new RenderPipeline[]{RenderPipelines.ENTITY_CUTOUT, RenderPipelines.ARMOR_CUTOUT_NO_CULL,
-				RenderPipelines.ARMOR_DECAL_CUTOUT_NO_CULL, RenderPipelines.ENTITY_SOLID, RenderPipelines.ENTITY_SOLID_Z_OFFSET_FORWARD,
-				RenderPipelines.ENTITY_CUTOUT_CULL, RenderPipelines.ITEM_CUTOUT, RenderPipelines.ITEM_TRANSLUCENT, RenderPipelines.ENTITY_TRANSLUCENT,
-				RenderPipelines.ENTITY_CUTOUT_DISSOLVE, RenderPipelines.ENTITY_TRANSLUCENT_CULL, RenderPipelines.END_CRYSTAL_BEAM,
-				RenderPipelines.ENTITY_CUTOUT_Z_OFFSET, RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE, RenderPipelines.BREEZE_WIND, RenderPipelines.EYES,
-				RenderPipelines.BANNER_PATTERN, RenderPipelines.ENERGY_SWIRL, RenderPipelines.GLINT,
-				RenderPipelines.WOLF_ARMOR_CRACKS, RenderPipelines.ITEM_CUTOUT_GLINT, RenderPipelines.ITEM_CUTOUT_GLINT_SPECIAL,
-				RenderPipelines.ITEM_TRANSLUCENT_GLINT, RenderPipelines.ITEM_TRANSLUCENT_GLINT_SPECIAL, RenderPipelines.ENTITY_SOLID_GLINT,
-				RenderPipelines.ARMOR_CUTOUT_NO_CULL_GLINT}) {
+		shadow(WorldPipelines.SOLID_BLOCK, ShaderKey.SHADOW_TERRAIN_CUTOUT);
+		shadow(WorldPipelines.SOLID_TERRAIN, ShaderKey.SHADOW_TERRAIN_CUTOUT);
+		shadow(WorldPipelines.SOLID_TERRAIN_MULTIDRAW, ShaderKey.SHADOW_TERRAIN_CUTOUT);
+		shadow(WorldPipelines.CUTOUT_TERRAIN, ShaderKey.SHADOW_TERRAIN_CUTOUT);
+		shadow(WorldPipelines.CUTOUT_TERRAIN_MULTIDRAW, ShaderKey.SHADOW_TERRAIN_CUTOUT);
+		shadow(WorldPipelines.TRANSLUCENT_TERRAIN, ShaderKey.SHADOW_TRANSLUCENT);
+		shadow(WorldPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW, ShaderKey.SHADOW_TRANSLUCENT);
+		shadow(WorldPipelines.CUTOUT_BLOCK, ShaderKey.SHADOW_TERRAIN_CUTOUT);
+		shadow(WorldPipelines.TRANSLUCENT_BLOCK, ShaderKey.SHADOW_TRANSLUCENT);
+		for (RenderPipeline entity : new RenderPipeline[]{WorldPipelines.ENTITY_CUTOUT, WorldPipelines.ARMOR_CUTOUT_NO_CULL,
+				WorldPipelines.ARMOR_DECAL_CUTOUT_NO_CULL, WorldPipelines.ENTITY_SOLID,
+				WorldPipelines.ENTITY_CUTOUT_CULL, WorldPipelines.ITEM_CUTOUT, WorldPipelines.ITEM_TRANSLUCENT, WorldPipelines.ENTITY_TRANSLUCENT,
+				WorldPipelines.ENTITY_CUTOUT_DISSOLVE, WorldPipelines.ENTITY_TRANSLUCENT_CULL, WorldPipelines.END_CRYSTAL_BEAM,
+				WorldPipelines.ENTITY_TRANSLUCENT_EMISSIVE, WorldPipelines.BREEZE_WIND, WorldPipelines.EYES,
+				WorldPipelines.BANNER_PATTERN, WorldPipelines.ENERGY_SWIRL, WorldPipelines.GLINT,
+				WorldPipelines.WOLF_ARMOR_CRACKS, WorldPipelines.ITEM_CUTOUT_GLINT, WorldPipelines.ITEM_CUTOUT_GLINT_SPECIAL,
+				WorldPipelines.ITEM_TRANSLUCENT_GLINT, WorldPipelines.ITEM_TRANSLUCENT_GLINT_SPECIAL, WorldPipelines.ENTITY_SOLID_GLINT,
+				WorldPipelines.ARMOR_CUTOUT_NO_CULL_GLINT}) {
 			if (entity != null) {
 				shadow(entity, ShaderKey.SHADOW_ENTITIES_CUTOUT);
 			}
 		}
 		// CRUMBLING has none: the block-breaking crack casts no shadow.
-		shadow(RenderPipelines.WEATHER, ShaderKey.SHADOW_PARTICLES);
-		shadow(RenderPipelines.OPAQUE_PARTICLE, ShaderKey.SHADOW_PARTICLES);
-		shadow(RenderPipelines.TRANSLUCENT_PARTICLE, ShaderKey.SHADOW_PARTICLES);
-		shadow(RenderPipelines.LEASH, ShaderKey.SHADOW_LEASH);
-		shadow(RenderPipelines.WATER_MASK, ShaderKey.SHADOW_BASIC);
-		shadow(RenderPipelines.LINES, ShaderKey.SHADOW_LINES);
-		shadow(RenderPipelines.SECONDARY_BLOCK_OUTLINE, ShaderKey.SHADOW_LINES);
+		shadow(WorldPipelines.WEATHER, ShaderKey.SHADOW_PARTICLES);
+		shadow(WorldPipelines.OPAQUE_PARTICLE, ShaderKey.SHADOW_PARTICLES);
+		shadow(WorldPipelines.TRANSLUCENT_PARTICLE, ShaderKey.SHADOW_PARTICLES);
+		shadow(WorldPipelines.LEASH, ShaderKey.SHADOW_LEASH);
+		shadow(WorldPipelines.WATER_MASK, ShaderKey.SHADOW_BASIC);
+		shadow(WorldPipelines.LINES, ShaderKey.SHADOW_LINES);
+
 		// Sign text, name tags and map contents; intensity glyphs read their single channel through the pipeline's define.
-		for (RenderPipeline text : new RenderPipeline[]{RenderPipelines.TEXT, RenderPipelines.TEXT_POLYGON_OFFSET, RenderPipelines.TEXT_SEE_THROUGH,
-				RenderPipelines.TEXT_GRAYSCALE, RenderPipelines.TEXT_GRAYSCALE_POLYGON_OFFSET, RenderPipelines.TEXT_GRAYSCALE_SEE_THROUGH}) {
+		for (RenderPipeline text : new RenderPipeline[]{WorldPipelines.TEXT, WorldPipelines.TEXT_POLYGON_OFFSET, WorldPipelines.TEXT_SEE_THROUGH,
+				WorldPipelines.TEXT_GRAYSCALE, WorldPipelines.TEXT_GRAYSCALE_POLYGON_OFFSET, WorldPipelines.TEXT_GRAYSCALE_SEE_THROUGH}) {
 			shadow(text, ShaderKey.SHADOW_TEXT);
 		}
-		shadow(RenderPipelines.BEACON_BEAM_OPAQUE, ShaderKey.SHADOW_BEACON_BEAM);
-		shadow(RenderPipelines.BEACON_BEAM_TRANSLUCENT, ShaderKey.SHADOW_BEACON_BEAM);
+		shadow(WorldPipelines.BEACON_BEAM_OPAQUE, ShaderKey.SHADOW_BEACON_BEAM);
+		shadow(WorldPipelines.BEACON_BEAM_TRANSLUCENT, ShaderKey.SHADOW_BEACON_BEAM);
 		// shadow_block is the End portal and gateway's program; other block entities cast through shadow_entities.
-		shadow(RenderPipelines.END_PORTAL, ShaderKey.SHADOW_BLOCK);
-		shadow(RenderPipelines.END_GATEWAY, ShaderKey.SHADOW_BLOCK);
-		shadow(RenderPipelines.LIGHTNING, ShaderKey.SHADOW_LIGHTNING);
-		shadow(RenderPipelines.DRAGON_RAYS, ShaderKey.SHADOW_LIGHTNING);
+		shadow(WorldPipelines.END_PORTAL, ShaderKey.SHADOW_BLOCK);
+		shadow(WorldPipelines.END_GATEWAY, ShaderKey.SHADOW_BLOCK);
+		shadow(WorldPipelines.LIGHTNING, ShaderKey.SHADOW_LIGHTNING);
+		shadow(WorldPipelines.DRAGON_RAYS, ShaderKey.SHADOW_LIGHTNING);
 	}
 
 	private PipelinePrograms() {

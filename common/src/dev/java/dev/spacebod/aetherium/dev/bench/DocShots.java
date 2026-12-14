@@ -122,7 +122,7 @@ final class DocShots {
 			return;
 		}
 		for (int i = 0; i < times; i++) {
-			screen.keyPressed(new KeyEvent(key, 0, 0));
+			screen.keyPressed(new KeyEvent(key, 0, 0, false));
 		}
 	}
 

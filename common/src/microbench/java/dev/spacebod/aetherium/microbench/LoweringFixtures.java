@@ -1,13 +1,13 @@
 package dev.spacebod.aetherium.microbench;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import dev.spacebod.aetherium.client.gpu.PackRenderPipeline;
 import dev.spacebod.aetherium.client.gpu.ShaderCompiler;
 import dev.spacebod.aetherium.shaders.engine.CompositePass;
@@ -176,9 +176,9 @@ final class LoweringFixtures {
 		BlendFunction alpha = new BlendFunction(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE);
 		BlendFunction water = new BlendFunction(BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE_MINUS_DST_ALPHA, BlendFactor.ONE);
 		ColorTargetState[] targets = {
-				new ColorTargetState(Optional.empty(), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_ALL),
-				new ColorTargetState(Optional.of(water), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_ALL),
-				new ColorTargetState(Optional.of(alpha), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_ALL)
+				new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL),
+				new ColorTargetState(Optional.of(water), ColorTargetState.WRITE_ALL),
+				new ColorTargetState(Optional.of(alpha), ColorTargetState.WRITE_ALL)
 		};
 		RenderPipeline pipeline = PackRenderPipeline.build(RenderPipeline.builder().withLocation(id).withVertexShader(id).withFragmentShader(id)
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)

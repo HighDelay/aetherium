@@ -471,7 +471,7 @@ public final class ShadowPass implements AutoCloseable, TargetLayout {
 	 * colours are written once (the pipelines need colour attachments of these formats either way).
 	 */
 	public RenderPassDescriptor overlayDescriptor(String label, boolean intoOpaqueDepth) {
-		RenderPassDescriptor.Builder builder = RenderPassDescriptor.builder(() -> "Aetherium Shaders shadow (" + label + ")");
+		PackPass builder = new PackPass(() -> "Aetherium Shaders shadow (" + label + ")");
 		for (int target : attachments) {
 			builder.withColorAttachment(intoOpaqueDepth ? scratchView(target) : colorView(target), Optional.<Vector4fc>empty());
 		}
@@ -530,7 +530,7 @@ public final class ShadowPass implements AutoCloseable, TargetLayout {
 
 	/** The render pass the shadow terrain draws in: shadowcolor attachments and the shadow depth map. */
 	public RenderPassDescriptor descriptor(String label) {
-		RenderPassDescriptor.Builder builder = RenderPassDescriptor.builder(() -> "Aetherium Shaders shadow (" + label + ")");
+		PackPass builder = new PackPass(() -> "Aetherium Shaders shadow (" + label + ")");
 		boolean clear = clearOnLoad;
 		clearOnLoad = false;
 		for (int target : attachments) {

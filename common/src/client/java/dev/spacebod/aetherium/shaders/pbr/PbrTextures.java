@@ -9,6 +9,7 @@ import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.spacebod.aetherium.shaders.AetheriumShaders;
+import dev.spacebod.aetherium.shaders.pbr.PbrLoader.MaterialMap;
 import dev.spacebod.aetherium.shaders.uniforms.CapturedRenderingState;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,8 +22,8 @@ import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jspecify.annotations.Nullable;
 
@@ -33,9 +34,9 @@ import org.jspecify.annotations.Nullable;
  */
 public final class PbrTextures {
 	/** Every colour texture that may have maps (atlases, single textures), by its GPU texture. */
-	private static final Map<GpuTexture, AbstractTexture> COLOUR = new WeakHashMap<>();
+	private static final Map<GpuTexture, PbrLoader.Source> COLOUR = new WeakHashMap<>();
 	/** The maps loaded for a colour texture (an empty map: it has none). */
-	private static final Map<GpuTexture, Map<PbrKind, AbstractTexture>> MAPS = new IdentityHashMap<>();
+	private static final Map<GpuTexture, Map<PbrKind, MaterialMap>> MAPS = new IdentityHashMap<>();
 	private static final Set<GpuTexture> PENDING = Collections.newSetFromMap(new IdentityHashMap<>());
 	/** Per colour atlas: the animation ticks it has run since its upload (its maps' animations start there). */
 	private static final Map<GpuTexture, long[]> ANIMATION_TICKS = new WeakHashMap<>();
@@ -53,11 +54,14 @@ public final class PbrTextures {
 	}
 
 	/** A colour texture was (re)uploaded: it may get maps. */
-	public static void track(AbstractTexture texture) {
-		COLOUR.put(texture.getTexture(), texture);
-		if (texture instanceof TextureAtlas) {
-			ANIMATION_TICKS.put(texture.getTexture(), new long[1]);
-		}
+	public static void track(TextureAtlas atlas) {
+		GpuTexture gpu = atlas.getTexture().texture();
+		COLOUR.put(gpu, (resources, ticks) -> PbrLoader.loadAtlas(atlas, resources, ticks));
+		ANIMATION_TICKS.put(gpu, new long[1]);
+	}
+
+	public static void track(GpuTexture gpu, Identifier id) {
+		COLOUR.put(gpu, (resources, ticks) -> PbrLoader.loadSimple(id, resources));
 	}
 
 	/** A GPU texture goes away: its maps go too (they belong to that upload of it). */
@@ -68,18 +72,18 @@ public final class PbrTextures {
 		COLOUR.remove(texture);
 		ANIMATION_TICKS.remove(texture);
 		PENDING.remove(texture);
-		Map<PbrKind, AbstractTexture> maps = MAPS.remove(texture);
+		Map<PbrKind, MaterialMap> maps = MAPS.remove(texture);
 		if (maps != null) {
-			maps.values().forEach(AbstractTexture::close);
+			maps.values().forEach(MaterialMap::close);
 		}
 	}
 
 	/** Every map loaded so far is dropped (shaders off). */
 	public static void clear() {
-		List<Map<PbrKind, AbstractTexture>> all = new ArrayList<>(MAPS.values());
+		List<Map<PbrKind, MaterialMap>> all = new ArrayList<>(MAPS.values());
 		MAPS.clear();
 		PENDING.clear();
-		all.forEach(maps -> maps.values().forEach(AbstractTexture::close));
+		all.forEach(maps -> maps.values().forEach(MaterialMap::close));
 	}
 
 	/**
@@ -88,15 +92,15 @@ public final class PbrTextures {
 	 */
 	public static GpuTextureView view(PbrKind kind, @Nullable GpuTexture colour) {
 		if (colour != null) {
-			Map<PbrKind, AbstractTexture> maps = MAPS.get(colour);
+			Map<PbrKind, MaterialMap> maps = MAPS.get(colour);
 			if (maps == null) {
 				if (COLOUR.containsKey(colour)) {
 					PENDING.add(colour);
 				}
 			} else {
-				AbstractTexture map = maps.get(kind);
+				MaterialMap map = maps.get(kind);
 				if (map != null) {
-					return map.getTextureView();
+					return map.view();
 				}
 			}
 		}
@@ -110,12 +114,12 @@ public final class PbrTextures {
 		}
 		ResourceManager resources = Minecraft.getInstance().getResourceManager();
 		for (GpuTexture colour : new ArrayList<>(PENDING)) {
-			AbstractTexture texture = COLOUR.get(colour);
-			Map<PbrKind, AbstractTexture> maps = Map.of();
+			PbrLoader.Source texture = COLOUR.get(colour);
+			Map<PbrKind, MaterialMap> maps = Map.of();
 			if (texture != null) {
 				try {
 					long[] ticks = ANIMATION_TICKS.get(colour);
-					maps = PbrLoader.load(texture, resources, ticks == null ? 0 : ticks[0]);
+					maps = texture.load(resources, ticks == null ? 0 : ticks[0]);
 				} catch (RuntimeException e) {
 					AetheriumShaders.logger.warn("failed to load the material maps of {}", colour.getLabel(), e);
 				}
@@ -127,13 +131,13 @@ public final class PbrTextures {
 
 	/** With an atlas's animation tick: its material atlases animate too. */
 	public static void cycleAnimations(TextureAtlas atlas) {
-		long[] ticks = ANIMATION_TICKS.get(atlas.getTexture());
+		long[] ticks = ANIMATION_TICKS.get(atlas.getTexture().texture());
 		if (ticks != null) {
 			ticks[0]++;
 		}
-		Map<PbrKind, AbstractTexture> maps = MAPS.get(atlas.getTexture());
+		Map<PbrKind, MaterialMap> maps = MAPS.get(atlas.getTexture().texture());
 		if (maps != null) {
-			for (AbstractTexture map : maps.values()) {
+			for (MaterialMap map : maps.values()) {
 				if (map instanceof PbrAtlas pbr) {
 					pbr.cycleAnimationFrames();
 				}
@@ -161,7 +165,7 @@ public final class PbrTextures {
 			GpuTexture texture = RenderSystem.getDevice().createTexture(() -> "Aetherium Shaders default " + k.sampler(), 5, GpuFormat.RGBA8_UNORM, 1, 1, 1, 1);
 			try (NativeImage image = new NativeImage(1, 1, false)) {
 				image.setPixel(0, 0, k.defaultArgb());
-				RenderSystem.getDevice().createCommandEncoder().writeToTexture(texture, image);
+				image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture);
 			}
 			return RenderSystem.getDevice().createTextureView(texture);
 		});

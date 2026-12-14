@@ -1,24 +1,22 @@
 package dev.spacebod.aetherium.microbench;
 
 import com.google.common.collect.ImmutableList;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.spacebod.aetherium.client.gpu.PackRenderPipeline;
-import dev.spacebod.aetherium.shaders.engine.PackTargets;
-import dev.spacebod.aetherium.shaders.engine.PipelineState;
-import dev.spacebod.aetherium.shaders.gl.texture.InternalTextureFormat;
-import net.minecraft.resources.Identifier;
-import org.jspecify.annotations.Nullable;
 import dev.spacebod.aetherium.shaders.config.ShaderPackSettings;
 import dev.spacebod.aetherium.shaders.engine.CompositePass;
-import dev.spacebod.aetherium.shaders.engine.LoadTimings;
 import dev.spacebod.aetherium.shaders.engine.ComputePass;
+import dev.spacebod.aetherium.shaders.engine.LoadTimings;
 import dev.spacebod.aetherium.shaders.engine.PackStorage;
+import dev.spacebod.aetherium.shaders.engine.PackTargets;
+import dev.spacebod.aetherium.shaders.engine.PipelineState;
 import dev.spacebod.aetherium.shaders.engine.StorageBindings;
 import dev.spacebod.aetherium.shaders.engine.WorldInterface;
 import dev.spacebod.aetherium.shaders.gl.blending.AlphaTests;
 import dev.spacebod.aetherium.shaders.gl.shader.PackFacingNames;
+import dev.spacebod.aetherium.shaders.gl.texture.InternalTextureFormat;
 import dev.spacebod.aetherium.shaders.helpers.StringPair;
 import dev.spacebod.aetherium.shaders.pipeline.transform.PatchShaderType;
 import dev.spacebod.aetherium.shaders.pipeline.transform.TransformDiskCache;
@@ -31,8 +29,8 @@ import dev.spacebod.aetherium.shaders.shaderpack.include.IncludeProcessor;
 import dev.spacebod.aetherium.shaders.shaderpack.include.ShaderPackSourceNames;
 import dev.spacebod.aetherium.shaders.shaderpack.loading.ProgramArrayId;
 import dev.spacebod.aetherium.shaders.shaderpack.loading.ProgramId;
-import dev.spacebod.aetherium.shaders.shaderpack.materialmap.NamespacedId;
 import dev.spacebod.aetherium.shaders.shaderpack.materialmap.BlockMaterialMapping;
+import dev.spacebod.aetherium.shaders.shaderpack.materialmap.NamespacedId;
 import dev.spacebod.aetherium.shaders.shaderpack.preprocessor.JcppProcessor;
 import dev.spacebod.aetherium.shaders.shaderpack.programs.ComputeSource;
 import dev.spacebod.aetherium.shaders.shaderpack.programs.ProgramSet;
@@ -53,13 +51,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.util.shaderc.Shaderc;
 
 /**
  * Compiles every program of a shader pack the way the game does, without the game: the pack is loaded through the
  * engine's own {@link ShaderPack} (options, includes, preprocessor, shaders.properties; custom images and storage buffers
  * configured as in game), each program goes through the engine's own lowering ({@link WorldInterface} for world programs
- * against the vanilla 26.3 vertex format they replace, {@link CompositePass#lower}, {@link ComputePass#lower}), and every
+ * against the vanilla 26.4 vertex format they replace, {@link CompositePass#lower}, {@link ComputePass#lower}), and every
  * stage is compiled to Vulkan 1.2 SPIR-V with vanilla GlslCompiler's options.
  *
  * <p>{@code AETHERIUM_PACK_OPTIONS=file}: use the pack's options file next to the zip ({@code <zip>.txt}), as in game.
@@ -747,13 +747,13 @@ final class ShaderPackCompile {
 			return WorldInterface.prepareLod(name, src.get("vsh"), src.get("fsh"), buffers, buffers, name.startsWith("dh_shadow")).stages();
 		}
 		if (isWorld(name)) {
-			// Against the vanilla 26.3 vertex format of the pipelines the program replaces.
+			// Against the vanilla 26.4 vertex format of the pipelines the program replaces.
 			boolean entityShadow = name.equals("shadow@entity");
 			// Chunk terrain is drawn by the chunk renderer from its region meshes (ChunkMeshFormat); moving blocks and the
 			// block-breaking overlay still come from vanilla's block pipelines.
 			boolean chunks = !entityShadow && name.matches("gbuffers_(terrain.*|water)|shadow.*");
 			boolean terrain = !entityShadow && name.matches("gbuffers_(block|damagedblock)");
-			List<com.mojang.renderpearl.api.vertex.VertexFormat> formats = new ArrayList<>();
+			List<com.mojang.blaze3d.vertex.VertexFormat> formats = new ArrayList<>();
 			if (chunks) {
 				formats.add(chunkFormat());
 			} else {
@@ -833,17 +833,17 @@ final class ShaderPackCompile {
 		}
 	}
 
-	private static com.mojang.renderpearl.api.vertex.VertexFormat chunkFormat;
+	private static com.mojang.blaze3d.vertex.VertexFormat chunkFormat;
 
 	/** The chunk mesh format the chunk renderer builds while a pack is configured. */
-	private static com.mojang.renderpearl.api.vertex.VertexFormat chunkFormat() {
+	private static com.mojang.blaze3d.vertex.VertexFormat chunkFormat() {
 		if (chunkFormat == null) {
 			chunkFormat = new dev.spacebod.aetherium.shaders.chunks.ChunkMeshFormat().getVertexFormat();
 		}
 		return chunkFormat;
 	}
 
-	private static com.mojang.renderpearl.api.vertex.VertexFormat formatFor(String name) {
+	private static com.mojang.blaze3d.vertex.VertexFormat formatFor(String name) {
 		String p = name.replace("gbuffers_", "").replaceFirst("^.*@", "");
 		if (p.matches("block|damagedblock")) {
 			return dev.spacebod.aetherium.shaders.engine.TerrainVertexFormat.EXTENDED;
@@ -861,7 +861,7 @@ final class ShaderPackCompile {
 			return com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH;
 		}
 		if (p.equals("clouds")) {
-			return null; // vanilla 26.3 pulls cloud vertices from the CloudFaces texel buffer
+			return null; // vanilla 26.4 pulls cloud vertices from the CloudFaces texel buffer
 		}
 		if (p.matches("basic")) {
 			return com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_LIGHTMAP;
@@ -1028,7 +1028,7 @@ final class ShaderPackCompile {
 			d.add(new StringPair("MC_OS_" + os.toUpperCase(Locale.ROOT), ""));
 		}
 		String[][] pairs = {
-				{"MC_VERSION", "260300"}, {"MC_GL_VERSION", "460"}, {"MC_GLSL_VERSION", "460"},
+				{"MC_VERSION", "260400"}, {"MC_GL_VERSION", "460"}, {"MC_GLSL_VERSION", "460"},
 				{mac ? "MC_GL_VENDOR_OTHER" : "MC_GL_VENDOR_NVIDIA", ""}, {mac ? "MC_GL_RENDERER_APPLE" : "MC_GL_RENDERER_GEFORCE", ""}, {"MC_NORMAL_MAP", ""}, {"MC_SPECULAR_MAP", ""},
 				{"MC_RENDER_QUALITY", "1.0"}, {"MC_SHADOW_QUALITY", "1.0"}, {"MC_HAND_DEPTH", "0.125"}, {PackFacingNames.ENGINE_MACRO, ""},
 				{PackFacingNames.VERSION_MACRO, "11104"}, {PackFacingNames.TAG_SUPPORT_MACRO, "2"}, {"MC_GL_ARB_shader_texture_lod", ""}, {"MC_GL_EXT_gpu_shader4", ""},

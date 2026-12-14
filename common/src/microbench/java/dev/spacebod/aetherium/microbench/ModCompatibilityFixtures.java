@@ -1,21 +1,21 @@
 package dev.spacebod.aetherium.microbench;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import dev.spacebod.aetherium.shaders.compat.lod.LodCompat;
 import dev.spacebod.aetherium.shaders.pipeline.PipelinePrograms;
+import dev.spacebod.aetherium.shaders.pipeline.WorldPipelines;
 import dev.spacebod.aetherium.shaders.pipeline.programs.ShaderKey;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.resources.Identifier;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.ShaderDefines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 
 public final class ModCompatibilityFixtures {
@@ -37,7 +37,7 @@ public final class ModCompatibilityFixtures {
 
 	/** Cosmetic mods copy vanilla pipelines and change fixed render state; their shader program must follow the copy. */
 	private static void copiedPipelines() {
-		var original = RenderPipelines.ENTITY_TRANSLUCENT;
+		var original = WorldPipelines.ENTITY_TRANSLUCENT;
 		var copy = new PipelineCopy(original, original.getShaders(), original.getShaderDefines(), original.getVertexFormatBindings());
 		for (var context : List.of(PipelinePrograms.Context.WORLD, PipelinePrograms.Context.HAND,
 				PipelinePrograms.Context.HAND_TRANSLUCENT, PipelinePrograms.Context.BLOCK_ENTITY)) {
@@ -62,7 +62,7 @@ public final class ModCompatibilityFixtures {
 	}
 
 	private static void cachedMisses() {
-		CountingPipeline unknown = new CountingPipeline(RenderPipelines.ENTITY_TRANSLUCENT,
+		CountingPipeline unknown = new CountingPipeline(WorldPipelines.ENTITY_TRANSLUCENT,
 				Identifier.fromNamespaceAndPath("fixture", "unmapped"));
 		int mainCount = PipelinePrograms.mainPipelines().size();
 		int shadowCount = PipelinePrograms.shadowPipelines().size();
@@ -93,7 +93,7 @@ public final class ModCompatibilityFixtures {
 
 	private static void lateTerrainRegistration() {
 		Identifier location = Identifier.fromNamespaceAndPath("fixture", "late_terrain");
-		CountingPipeline original = new CountingPipeline(RenderPipelines.SOLID_TERRAIN, location);
+		CountingPipeline original = new CountingPipeline(WorldPipelines.SOLID_TERRAIN, location);
 		CountingPipeline copy = new CountingPipeline(original, location);
 		for (RenderPipeline pipeline : List.of(original, copy)) {
 			if (PipelinePrograms.main(pipeline, PipelinePrograms.Context.WORLD) != null
@@ -131,7 +131,7 @@ public final class ModCompatibilityFixtures {
 
 	/** A successful copy lookup is not an explicit terrain registration in either pass. */
 	private static void cachedCopyTerrainRegistration() {
-		RenderPipeline original = RenderPipelines.SOLID_TERRAIN;
+		RenderPipeline original = WorldPipelines.SOLID_TERRAIN;
 		for (int lookup = 0; lookup < 3; lookup++) {
 			CountingPipeline copy = new CountingPipeline(original, original.getLocation());
 			if (lookup != 1 && PipelinePrograms.main(copy, PipelinePrograms.Context.WORLD) != ShaderKey.TERRAIN_SOLID) {
@@ -181,7 +181,7 @@ public final class ModCompatibilityFixtures {
 		ShaderKey[] main = {ShaderKey.LOD_TERRAIN, ShaderKey.LOD_WATER, ShaderKey.LOD_GENERIC};
 		ShaderKey[] shadow = {ShaderKey.SHADOW_LOD, ShaderKey.SHADOW_LOD, null};
 		for (int index = 0; index < paths.length; index++) {
-			CountingPipeline pipeline = new CountingPipeline(RenderPipelines.SOLID_TERRAIN,
+			CountingPipeline pipeline = new CountingPipeline(WorldPipelines.SOLID_TERRAIN,
 					Identifier.fromNamespaceAndPath("distanthorizons", paths[index]));
 			ShaderKey expectedMain = LodCompat.installed() ? main[index] : null;
 			ShaderKey expectedShadow = LodCompat.installed() ? shadow[index] : null;
@@ -202,7 +202,7 @@ public final class ModCompatibilityFixtures {
 			super(location, original.getShaders(), original.getShaderDefines(), original.getBindGroupLayouts(),
 					original.getColorTargetStates().toArray(ColorTargetState[]::new), original.getDepthStencilState(),
 					original.getPolygonMode(), !original.isCull(), original.getVertexFormatBindings().toArray(VertexFormat[]::new),
-					original.getPrimitiveTopology(), original.pushConstantSize(), original.getSortKey());
+					original.getPrimitiveTopology(), original.pushConstantSize());
 		}
 
 		@Override
@@ -217,7 +217,7 @@ public final class ModCompatibilityFixtures {
 			super(original.getLocation(), shaders, defines, original.getBindGroupLayouts(),
 					original.getColorTargetStates().toArray(ColorTargetState[]::new), original.getDepthStencilState(),
 					original.getPolygonMode(), !original.isCull(), formats.toArray(VertexFormat[]::new),
-					original.getPrimitiveTopology(), original.pushConstantSize(), original.getSortKey());
+					original.getPrimitiveTopology(), original.pushConstantSize());
 		}
 	}
 }

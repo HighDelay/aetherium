@@ -1,6 +1,9 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
@@ -10,13 +13,10 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import dev.spacebod.aetherium.client.gpu.GeometryStages;
 import dev.spacebod.aetherium.client.gpu.PackRenderPipeline;
 import dev.spacebod.aetherium.shaders.AetheriumShaders;
@@ -322,9 +322,9 @@ public final class WorldProgram implements AutoCloseable {
 		long transformed = System.nanoTime();
 		String geometryStage = stages.get(PatchShaderType.GEOMETRY);
 		CompiledRenderPipeline.Pending pending = geometryStage == null
-				? RenderSystem.getDevice().compilePipeline(pipeline, shaderSource, Runnable::run).join()
+				? RenderSystem.getPipelineBuilder().compilePipeline(pipeline, PackPass.subpass(attachments, layout::format, true), shaderSource)
 				: GeometryStages.compiling(id, geometryStage,
-						() -> RenderSystem.getDevice().compilePipeline(pipeline, shaderSource, Runnable::run).join());
+						() -> RenderSystem.getPipelineBuilder().compilePipeline(pipeline, PackPass.subpass(attachments, layout::format, true), shaderSource));
 		AetheriumShaders.logger.debug("[{}] built on {}: transform {} ms, compile {} ms", label, Thread.currentThread().getName(),
 				(transformed - started) / 1_000_000, (System.nanoTime() - transformed) / 1_000_000);
 		var depthState = shadow ? glDepthState(vanilla.getDepthStencilState())

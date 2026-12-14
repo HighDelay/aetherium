@@ -89,7 +89,7 @@ public final class ChunkShadows {
 		Viewport viewport = new Viewport(new CasterFrustum(cameraX, cameraY, cameraZ, culling, radius), new Vector3d(cameraX, cameraY, cameraZ));
 		var tree = ((SectionManagerAccessor) sections).aetherium$renderable();
 		tree.prepareForTraversal();
-		tree.traverse(this::visit, viewport, (float) radius);
+		tree.traverse(this::visit, viewport, (float) radius, false);
 		int casting = 0;
 		for (ChunkRenderList list : active) {
 			casting += list.getSectionsWithGeometryCount();
@@ -128,7 +128,7 @@ public final class ChunkShadows {
 		ChunkRenderer chunks = sections.getChunkRenderer();
 		matrices = new ChunkRenderMatrices(((GameRendererStorage) Minecraft.getInstance().gameRenderer).sodium$getProjectionMatrix(),
 				CapturedRenderingState.INSTANCE.getGbufferModelView());
-		access.aetherium$uniforms().update(matrices, access.aetherium$fog());
+		access.aetherium$uniforms().update(matrices, access.aetherium$fog(), camera);
 		boolean[] shouldDraw = ((ChunkRendererAccessor) chunks).aetherium$shouldDraw();
 		System.arraycopy(shouldDraw, 0, savedShouldDraw, 0, shouldDraw.length);
 		drawing = true;
@@ -154,8 +154,8 @@ public final class ChunkShadows {
 	private void draw(TerrainRenderPass terrain, RenderPass pass, GpuSampler sampler) {
 		WorldRendererAccessor access = (WorldRendererAccessor) renderer;
 		UniformBufferManager uniforms = access.aetherium$uniforms();
-		manager.getChunkRenderer().render(matrices, drawn, terrain, camera, access.aetherium$fog(), access.aetherium$translucencySorting(), pass, sampler,
-				uniforms.getUniformBuffer(), uniforms.getSectionTimeInfo(), null);
+		manager.getChunkRenderer().render(matrices, drawn, terrain, camera, access.aetherium$fog(), access.aetherium$translucencySorting(), pass,
+				uniforms.getUniformBuffer(), uniforms.getSectionTimeInfo(), null, false);
 	}
 
 	/** Puts back the renderer's record of the camera's passes and ends the shadow draw. */

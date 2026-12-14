@@ -292,9 +292,9 @@ public final class ShaderPackScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	public void extractBackground(GuiGraphicsExtractor g) {
 		if (minecraft.level == null) {
-			super.extractBackground(g, mouseX, mouseY, a);
+			super.extractBackground(g);
 		}
 	}
 
@@ -314,7 +314,8 @@ public final class ShaderPackScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX(), mouseY = g.mouseY();
 		hotspots.clear();
 		hoveredTag = null;
 		Font font = minecraft.font;
@@ -350,7 +351,11 @@ public final class ShaderPackScreen extends Screen {
 			drawBody(g, font, MARGIN, top + BAR + 6, vw - MARGIN, bottom - BAR - 6, ux, uy);
 			drawBottomBar(g, font, MARGIN, bottom - BAR, vw - MARGIN, bottom, ux, uy);
 		}
-		super.extractRenderState(g, ux, uy, a); // the search box
+		if (covered) {
+			g.extractWithoutMouse(() -> super.extractRenderState(g));
+		} else {
+			super.extractRenderState(g);
+		}
 		if (moreMenu && confirm == null) {
 			drawMoreMenu(g, font, mx, my);
 		}
@@ -395,7 +400,7 @@ public final class ShaderPackScreen extends Screen {
 		int moreX0 = x1 - BAR;
 		button(g, font, moreX0, y0, x1, y1, "⋯", moreMenu, mx, my, () -> moreMenu = !moreMenu);
 		moreButtonX0 = moreX0;
-		search.visible = options != null;
+		search.setVisible(options != null);
 		if (options == null) {
 			return;
 		}
@@ -1590,7 +1595,7 @@ public final class ShaderPackScreen extends Screen {
 		} else {
 			return;
 		}
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 0.25f));
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f, 0.25f));
 	}
 
 	// ================================================================ input
@@ -1645,7 +1650,7 @@ public final class ShaderPackScreen extends Screen {
 					focus = -1;
 				}
 				action.run();
-				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 0.25f));
+				minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f, 0.25f));
 			}
 			return true;
 		}

@@ -8,6 +8,7 @@ import dev.spacebod.aetherium.client.mixin.access.VulkanDeviceFeaturesAccessor;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VK12;
@@ -15,16 +16,14 @@ import org.lwjgl.vulkan.VkFormatProperties;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.lwjgl.vulkan.VkPhysicalDeviceDriverProperties;
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties2;
-import org.lwjgl.vulkan.VkPhysicalDeviceVulkan12Properties;
-import org.jspecify.annotations.Nullable;
 
 /**
  * What the Vulkan device is, beyond its enabled features: read from the physical device on first use and kept.
  * <p>
  * MoltenVK (macOS) translates every SPIR-V module to Metal Shading Language and runs it on Metal, whose limits Vulkan
- * does not name: 16 sampler slots per stage for pushed descriptors, no geometry stage, 32 KiB of threadgroup memory,
+ * does not name: no geometry stage, 32 KiB of threadgroup memory,
  * no linear filtering of 32-bit float textures, and its own compiler for pack names and arithmetic. Pack programs are
- * lowered for it ({@code LoweringParameters.Platform}) and bound for it ({@link AllocatedSets}).
+ * lowered for it ({@code LoweringParameters.Platform}).
  */
 public final class DeviceTraits {
 	/** {@code VK_DRIVER_ID_MOLTENVK}. */
@@ -39,7 +38,7 @@ public final class DeviceTraits {
 	public static final FeatureSet COMPARISON_SAMPLERS = new FeatureSet("Aetherium comparison samplers", Set.of("VK_KHR_portability_subset"),
 			Set.of(new VulkanFeature(VulkanFeatureSets.PORTABILITY_SUBSET_FEATURES_STRUCT, "mutableComparisonSamplers")));
 
-	private record Traits(boolean moltenVk, boolean portability, int perStageSamplers, int allocatedSetSamplers) {
+	private record Traits(boolean moltenVk, boolean portability, int colorAttachments) {
 	}
 
 	private static volatile @Nullable Traits traits;
@@ -81,19 +80,10 @@ public final class DeviceTraits {
 		return device != null && ((VulkanDeviceFeaturesAccessor) device).aetherium$enabledFeatures().contains(COMPARISON_SAMPLERS);
 	}
 
-	/** Samplers one stage may read from a pushed descriptor set ({@code maxPerStageDescriptorSamplers}); 0 = unknown. */
-	public static int perStageSamplers() {
+	/** Vulkan pack passes can use all eight color target slots on devices supporting them. */
+	public static int colorAttachments() {
 		Traits t = traits();
-		return t == null ? 0 : t.perStageSamplers();
-	}
-
-	/**
-	 * Samplers one stage may read from an allocated descriptor set. On MoltenVK that is past the pushed limit only while
-	 * it binds sets through argument buffers ({@code maxPerStageDescriptorUpdateAfterBindSamplers}); 0 = unknown.
-	 */
-	public static int allocatedSetSamplers() {
-		Traits t = traits();
-		return t == null ? 0 : t.allocatedSetSamplers();
+		return t == null ? 4 : Math.min(8, t.colorAttachments());
 	}
 
 	/**
@@ -126,15 +116,15 @@ public final class DeviceTraits {
 		VkPhysicalDevice physical = device.vkDevice().getPhysicalDevice();
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			VkPhysicalDeviceDriverProperties driver = VkPhysicalDeviceDriverProperties.calloc(stack).sType$Default();
-			VkPhysicalDeviceVulkan12Properties vk12 = VkPhysicalDeviceVulkan12Properties.calloc(stack).sType$Default().pNext(driver.address());
-			VkPhysicalDeviceProperties2 properties = VkPhysicalDeviceProperties2.calloc(stack).sType$Default().pNext(vk12.address());
+
+			VkPhysicalDeviceProperties2 properties = VkPhysicalDeviceProperties2.calloc(stack).sType$Default().pNext(driver.address());
 			VK12.vkGetPhysicalDeviceProperties2(physical, properties);
 			boolean portability = false;
 			for (String extension : ((VulkanDeviceFeaturesAccessor) device).aetherium$enabledFeatures().extensions()) {
 				portability |= extension.equals("VK_KHR_portability_subset");
 			}
 			known = new Traits(driver.driverID() == DRIVER_ID_MOLTENVK, portability,
-					properties.properties().limits().maxPerStageDescriptorSamplers(), vk12.maxPerStageDescriptorUpdateAfterBindSamplers());
+					properties.properties().limits().maxColorAttachments());
 		}
 		traits = known;
 		return known;

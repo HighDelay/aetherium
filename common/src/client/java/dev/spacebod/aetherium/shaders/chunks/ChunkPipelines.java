@@ -1,6 +1,6 @@
 package dev.spacebod.aetherium.shaders.chunks;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.spacebod.aetherium.shaders.engine.ShaderPackEngine;
 import dev.spacebod.aetherium.shaders.pipeline.PipelinePrograms;
 import dev.spacebod.aetherium.shaders.pipeline.programs.ShaderKey;

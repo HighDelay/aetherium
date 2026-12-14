@@ -15,8 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -30,7 +29,15 @@ import org.lwjgl.system.MemoryUtil;
  * their atlas and started where the colour atlas's animations are (it may have run for a while before the map is
  * built). Uploaded the way vanilla uploads its atlases (each sprite drawn into every mip level).
  */
-public final class PbrAtlas extends AbstractTexture {
+public final class PbrAtlas implements PbrLoader.MaterialMap {
+	private GpuTexture texture;
+	private GpuTextureView textureView;
+
+	@Override
+	public GpuTextureView view() {
+		return textureView;
+	}
+
 	private final Identifier location;
 	private final PbrKind kind;
 	private final List<TextureAtlasSprite> sprites = new ArrayList<>();
@@ -85,7 +92,6 @@ public final class PbrAtlas extends AbstractTexture {
 		for (int level = 0; level <= maxMipLevel; level++) {
 			mipViews[level] = device.createTextureView(texture, level, 1);
 		}
-		sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
 
 		int spriteUboSize = Mth.roundToward(SpriteContents.UBO_SIZE, device.getDeviceInfo().limits().minUniformOffsetAlignment());
 		int uboBlockSize = spriteUboSize * mipLevelCount;
@@ -139,10 +145,10 @@ public final class PbrAtlas extends AbstractTexture {
 		}
 		try (GpuBuffer ubo = device.createBuffer(() -> "SpriteAnimationInfo", 128, buffer)) {
 			for (int level = 0; level < mipLevelCount; level++) {
-				try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Animate " + location, mipViews[level],
+				try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Animate " + location, net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY, mipViews[level],
 						Optional.of(kind.defaultColour()))) {
 					RenderSystem.bindDefaultUniforms(pass);
-					pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.ANIMATE_SPRITE_BLIT));
+					pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.ANIMATE_SPRITE_BLIT, pass.activeSubpass()));
 					for (int i = 0; i < statics.size(); i++) {
 						pass.setUniform("Sprite", scratch.get(i)[level], spriteSampler);
 						pass.setUniform("SpriteAnimationInfo", ubo.slice(i * uboBlockSize + level * spriteUboSize, SpriteContents.UBO_SIZE));
@@ -218,7 +224,7 @@ public final class PbrAtlas extends AbstractTexture {
 			return;
 		}
 		for (int level = 0; level <= maxMipLevel; level++) {
-			try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Animate " + location, mipViews[level],
+			try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Animate " + location, net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY, mipViews[level],
 					Optional.empty())) {
 				RenderSystem.bindDefaultUniforms(pass);
 				for (SpriteContents.AnimationState state : animations) {
@@ -232,10 +238,11 @@ public final class PbrAtlas extends AbstractTexture {
 
 	@Override
 	public void close() {
-		super.close();
 		for (GpuTextureView view : mipViews) {
-			view.close();
+			if (view != null) view.close();
 		}
+		if (textureView != null) textureView.close();
+		if (texture != null) texture.close();
 		mipViews = new GpuTextureView[0];
 		animations.forEach(SpriteContents.AnimationState::close);
 		animations = List.of();

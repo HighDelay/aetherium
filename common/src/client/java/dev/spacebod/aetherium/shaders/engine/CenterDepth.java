@@ -1,17 +1,16 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
@@ -101,7 +100,7 @@ final class CenterDepth implements AutoCloseable {
 		params.putFloat(4, reversed ? 1.0f : 0.0f);
 		int next = 1 - current;
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(RenderPassDescriptor.builder(() -> "Aetherium Shaders centerDepthSmooth").withColorAttachment(views[next]).build())) {
+				.createRenderPass(new PackPass(() -> "Aetherium Shaders centerDepthSmooth").withColorAttachment(views[next]).build())) {
 			pass.setPipeline(pipeline);
 			var nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
 			pass.setUniform("Depth", depth, nearest);
@@ -127,7 +126,7 @@ final class CenterDepth implements AutoCloseable {
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.withDepthStencilState(Optional.empty())
 				.withCull(false)
-				.withColorTargetState(0, new ColorTargetState(Optional.empty(), GpuFormat.R32_FLOAT, 15))
+				.withColorTargetState(0, new ColorTargetState(Optional.empty(), 15))
 				.build();
 		ShaderSource source = new ShaderSource() {
 			@Override
@@ -144,7 +143,7 @@ final class CenterDepth implements AutoCloseable {
 			public void close() {
 			}
 		};
-		CompiledRenderPipeline compiled = RenderSystem.getDevice().compilePipeline(pipeline, source, Runnable::run).join().finishCompile();
+		CompiledRenderPipeline compiled = RenderSystem.getPipelineBuilder().compilePipeline(pipeline, PackPass.color(GpuFormat.R32_FLOAT), source).finishCompile();
 		if (compiled == null) {
 			throw new IllegalStateException("Aetherium Shaders: centerDepthSmooth pipeline failed to build");
 		}

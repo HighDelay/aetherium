@@ -1,8 +1,8 @@
 package dev.spacebod.aetherium.shaders.engine;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import dev.spacebod.aetherium.shaders.uniforms.CapturedRenderingState;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryUtil;

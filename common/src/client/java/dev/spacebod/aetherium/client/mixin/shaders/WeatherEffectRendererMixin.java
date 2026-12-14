@@ -16,16 +16,8 @@ abstract class WeatherEffectRendererMixin {
 		return d != null && !d.shouldRenderWeather();
 	}
 
-	@Inject(method = "render(Lnet/minecraft/client/renderer/state/level/WeatherRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;)V",
-			at = @At("HEAD"), cancellable = true)
+	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void aetherium$weather(CallbackInfo ci) {
-		if (aetherium$hidden()) {
-			ci.cancel();
-		}
-	}
-
-	@Inject(method = "renderOit", at = @At("HEAD"), cancellable = true)
-	private void aetherium$weatherOit(CallbackInfo ci) {
 		if (aetherium$hidden()) {
 			ci.cancel();
 		}

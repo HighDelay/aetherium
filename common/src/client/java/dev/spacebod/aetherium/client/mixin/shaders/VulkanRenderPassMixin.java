@@ -1,23 +1,18 @@
 package dev.spacebod.aetherium.client.mixin.shaders;
 
-import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPass;
 import com.mojang.renderpearl.backend.vulkan.VulkanRenderPipeline;
-import dev.spacebod.aetherium.client.gpu.AllocatedSets;
 import dev.spacebod.aetherium.shaders.engine.StorageSet;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK10;
-import org.lwjgl.vulkan.KHRPushDescriptor;
 import org.lwjgl.vulkan.VkCommandBuffer;
-import org.lwjgl.vulkan.VkWriteDescriptorSet;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -25,9 +20,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * makes the pipeline layouts incompatible for later sets, so a set bound for one pipeline does not carry over. A
  * full-screen pass binding targets as images binds its own set; a world or shadow pass whose programs do binds one
  * resolved at its first pack pipeline.
- * <p>
- * A pack pipeline whose set 0 is allocated rather than pushed ({@link AllocatedSets}, MoltenVK past its sampler slots)
- * gets the same descriptors written into an allocated set at each draw.
  */
 @Mixin(VulkanRenderPass.class)
 abstract class VulkanRenderPassMixin implements dev.spacebod.aetherium.client.gpu.PassViewport {
@@ -37,21 +29,6 @@ abstract class VulkanRenderPassMixin implements dev.spacebod.aetherium.client.gp
 
 	@Shadow
 	protected @Nullable VulkanRenderPipeline pipeline;
-
-	@Shadow
-	@Final
-	private VulkanCommandEncoder encoder;
-
-	@Redirect(method = "pushDescriptors", at = @At(value = "INVOKE",
-			target = "Lorg/lwjgl/vulkan/KHRPushDescriptor;vkCmdPushDescriptorSetKHR(Lorg/lwjgl/vulkan/VkCommandBuffer;IJILorg/lwjgl/vulkan/VkWriteDescriptorSet$Buffer;)V"))
-	private void aetherium$allocatedSet(VkCommandBuffer commands, int bindPoint, long layout, int set, VkWriteDescriptorSet.Buffer writes) {
-		long setLayout = (Object) pipeline instanceof AllocatedSets.Holder holder ? holder.aetherium$allocatedSetLayout() : 0;
-		if (setLayout != 0 && set == 0) {
-			AllocatedSets.bind(encoder, commands, bindPoint, layout, setLayout, writes);
-		} else {
-			KHRPushDescriptor.vkCmdPushDescriptorSetKHR(commands, bindPoint, layout, set, writes);
-		}
-	}
 
 	@Override
 	public void aetherium$setViewport(float x, float y, float width, float height) {

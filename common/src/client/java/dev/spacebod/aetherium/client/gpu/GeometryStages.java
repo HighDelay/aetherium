@@ -1,7 +1,7 @@
 package dev.spacebod.aetherium.client.gpu;
 
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.backend.api.SpvModule;
+import com.mojang.renderpearl.api.pipeline.SpvModule;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import com.mojang.renderpearl.backend.vulkan.VulkanFeatureSets;
 import com.mojang.renderpearl.backend.vulkan.init.FeatureSet;
@@ -103,6 +103,16 @@ public final class GeometryStages {
 		@Override
 		public void close() {
 			module.close();
+		}
+
+		@Override
+		public String name() {
+			return module.name();
+		}
+
+		@Override
+		public String entryPoint() {
+			return module.entryPoint();
 		}
 
 		@Override

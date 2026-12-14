@@ -37,10 +37,10 @@ public final class PipelineState {
 			int target = attachments[a];
 			GpuFormat f = format.apply(target);
 			if (indexOf(written, target) < 0) {
-				out[a] = new ColorTargetState(Optional.empty(), f, ColorTargetState.WRITE_NONE);
+				out[a] = new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE);
 			} else {
 				Optional<BlendFunction> b = perBuffer.getOrDefault(target, blend);
-				out[a] = new ColorTargetState(WorldProgram.isIntegerFormat(f) ? Optional.empty() : b, f, writeMask);
+				out[a] = new ColorTargetState(WorldProgram.isIntegerFormat(f) ? Optional.empty() : b, writeMask);
 			}
 		}
 		return out;

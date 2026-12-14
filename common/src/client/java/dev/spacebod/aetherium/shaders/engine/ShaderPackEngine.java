@@ -1,6 +1,7 @@
 package dev.spacebod.aetherium.shaders.engine;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
@@ -8,7 +9,6 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
@@ -30,13 +30,15 @@ import dev.spacebod.aetherium.shaders.compat.lod.LodCompat;
 import dev.spacebod.aetherium.shaders.config.ShaderPackSettings;
 import dev.spacebod.aetherium.shaders.gl.ShaderLimits;
 import dev.spacebod.aetherium.shaders.gl.framebuffer.ViewportData;
-import dev.spacebod.aetherium.shaders.helpers.DrawIds;
-import dev.spacebod.aetherium.shaders.helpers.StringPair;
 import dev.spacebod.aetherium.shaders.gl.shader.StandardMacros;
+import dev.spacebod.aetherium.shaders.helpers.DrawIds;
 import dev.spacebod.aetherium.shaders.helpers.ShadowCasters;
+import dev.spacebod.aetherium.shaders.helpers.StringPair;
+import dev.spacebod.aetherium.shaders.parsing.SmoothFloat;
 import dev.spacebod.aetherium.shaders.pbr.PbrKind;
 import dev.spacebod.aetherium.shaders.pbr.PbrTextures;
 import dev.spacebod.aetherium.shaders.pipeline.PipelinePrograms;
+import dev.spacebod.aetherium.shaders.pipeline.WorldPipelines;
 import dev.spacebod.aetherium.shaders.pipeline.WorldRenderingPhase;
 import dev.spacebod.aetherium.shaders.pipeline.transform.TransformPatcher;
 import dev.spacebod.aetherium.shaders.pipeline.transform.lowering.TargetImages;
@@ -60,7 +62,6 @@ import dev.spacebod.aetherium.shaders.uniforms.CommonUniforms;
 import dev.spacebod.aetherium.shaders.uniforms.DateTimeUniforms;
 import dev.spacebod.aetherium.shaders.uniforms.DrawState;
 import dev.spacebod.aetherium.shaders.uniforms.FrameUpdateNotifier;
-import dev.spacebod.aetherium.shaders.parsing.SmoothFloat;
 import dev.spacebod.aetherium.shaders.uniforms.SystemTimeUniforms;
 import dev.spacebod.aetherium.shaders.uniforms.custom.CustomUniforms;
 import java.io.IOException;
@@ -89,7 +90,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderBuffers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
@@ -105,7 +105,7 @@ import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkCommandBuffer;
 
 /**
- * Aetherium Shaders: the active shader pack on vanilla 26.3's renderer (Vulkan or OpenGL). Each frame:
+ * Aetherium Shaders: the active shader pack on Minecraft 26.4's renderer (Vulkan or OpenGL). Each frame:
  * <ol>
  *   <li>level start: colortex clears, custom uniforms, {@code begin} and {@code prepare} passes;</li>
  *   <li>before the world: the shadow map ({@link ShadowFrame});</li>
@@ -514,7 +514,7 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 		Minecraft mc = Minecraft.getInstance();
 		var camera = mc.gameRenderer.mainCamera();
 		float density = -1.0f;
-		if (camera.getFluidInCamera() == FogType.WATER) {
+		if (camera.getFogType() == FogType.WATER) {
 			density = 0.05f;
 			if (camera.entity() instanceof LocalPlayer player) {
 				density -= player.getWaterVision() * player.getWaterVision() * 0.03f;
@@ -700,10 +700,12 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 			forgetPassBindings();
 			return shadow.overlayDescriptor("lod", lodShadowIntoOpaque);
 		}
-		if (!worldActive() || gbufferPassOpen || main == null || descriptor.colorAttachments().size() != 1) {
+		if (!worldActive() || gbufferPassOpen || main == null || descriptor.layout().subpass(0).colorAttachments().size() != 1) {
 			return descriptor;
 		}
-		RenderPassDescriptor.Attachment<?> color = descriptor.colorAttachments().getFirst();
+		int colorIndex = descriptor.layout().subpass(0).colorAttachments().getByte(0);
+		if (colorIndex < 0 || descriptor.layout().subpasses().size() != 1) return descriptor;
+		RenderPassDescriptor.Attachment color = descriptor.attachments().get(colorIndex);
 		// The LOD mod's terrain pass draws into the gbuffers too, against its own depth.
 		boolean lod = lodsThisFrame && LodCompat.isLodPass(descriptor);
 		if (color == null || !lod && color.textureView().texture() != main.getColorTexture()) {
@@ -721,7 +723,7 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 			if (taken != null) {
 				Arrays.fill(taken, null);
 			}
-			RenderPassDescriptor redirected = layout.redirect(descriptor, taken);
+			RenderPassDescriptor redirected = layout.redirect(descriptor, taken, main.getDepthTextureView());
 			if (taken != null) {
 				List<LoadOpClears.Pending> clears = new ArrayList<>();
 				targets.drainClears(clears);
@@ -732,7 +734,7 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 						snapshotStale[target] = false;
 					}
 				}
-				if (!lod && layout.samplesDepth() && (wanted & WorldProgram.REACH_DEPTH) != 0 && descriptor.depthAttachment() != null && depthStale
+				if (!lod && layout.samplesDepth() && (wanted & WorldProgram.REACH_DEPTH) != 0 && PackPass.depth(descriptor) != null && depthStale
 						&& lean && depthCleared) {
 					clears.add(depth.farClear(DepthTargets.ALL));
 					depthStale = false;
@@ -747,12 +749,12 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 						snapshotStale[target] = false;
 					}
 				}
-				if (!lod && layout.samplesDepth() && (wanted & WorldProgram.REACH_DEPTH) != 0 && descriptor.depthAttachment() != null && depthStale) {
+				if (!lod && layout.samplesDepth() && (wanted & WorldProgram.REACH_DEPTH) != 0 && PackPass.depth(descriptor) != null && depthStale) {
 					if (lean && depthCleared) {
 						// Nothing has drawn depth yet (the sky pass): depthtex0 is the far plane, no conversion needed.
 						depth.clearToFar(DepthTargets.ALL);
 					} else {
-						depth.capture(DepthTargets.ALL, descriptor.depthAttachment().textureView(), quad);
+						depth.capture(DepthTargets.ALL, PackPass.depth(descriptor).textureView(), quad);
 					}
 					depthStale = false;
 				}
@@ -1243,15 +1245,15 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 	}
 
 	/** Pipelines only vanilla's sky draws with (the sky pass and the horizon). */
-	private static final Set<RenderPipeline> SKY_PIPELINES = pipelines(RenderPipelines.SKY, RenderPipelines.STARS, RenderPipelines.SUNRISE_SUNSET,
-			RenderPipelines.CELESTIAL, RenderPipelines.END_SKY);
+	private static final Set<RenderPipeline> SKY_PIPELINES = pipelines(WorldPipelines.SKY, WorldPipelines.SKY_OCCLUDER, WorldPipelines.STARS, WorldPipelines.SUNRISE_SUNSET,
+			WorldPipelines.CELESTIAL, WorldPipelines.END_SKY);
 	/** Pipelines only the translucent half of the level draws with: translucent terrain, clouds, weather, the world border. */
-	private static final Set<RenderPipeline> TRANSLUCENT_ONLY = pipelines(RenderPipelines.TRANSLUCENT_TERRAIN,
-			RenderPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW, RenderPipelines.CLOUDS, RenderPipelines.FLAT_CLOUDS, RenderPipelines.WEATHER,
-			RenderPipelines.WORLD_BORDER);
+	private static final Set<RenderPipeline> TRANSLUCENT_ONLY = pipelines(WorldPipelines.TRANSLUCENT_TERRAIN,
+			WorldPipelines.TRANSLUCENT_TERRAIN_MULTIDRAW, WorldPipelines.CLOUDS, WorldPipelines.FLAT_CLOUDS, WorldPipelines.WEATHER,
+			WorldPipelines.WORLD_BORDER);
 	/** Pipelines only the opaque level pass draws with: the solid and cutout terrain layers. */
-	private static final Set<RenderPipeline> OPAQUE_ONLY = pipelines(RenderPipelines.SOLID_TERRAIN, RenderPipelines.SOLID_TERRAIN_MULTIDRAW,
-			RenderPipelines.CUTOUT_TERRAIN, RenderPipelines.CUTOUT_TERRAIN_MULTIDRAW);
+	private static final Set<RenderPipeline> OPAQUE_ONLY = pipelines(WorldPipelines.SOLID_TERRAIN, WorldPipelines.SOLID_TERRAIN_MULTIDRAW,
+			WorldPipelines.CUTOUT_TERRAIN, WorldPipelines.CUTOUT_TERRAIN_MULTIDRAW);
 
 	private static Set<RenderPipeline> pipelines(RenderPipeline... pipelines) {
 		Set<RenderPipeline> set = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -1278,6 +1280,7 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 						| worldPrograms.reach(pipeline, PipelinePrograms.Context.BLOCK_ENTITY);
 				if (SKY_PIPELINES.contains(pipeline)) {
 					passReach[PASS_SKY] |= world;
+					passReach[PASS_OPAQUE] |= world;
 				} else {
 					if (!TRANSLUCENT_ONLY.contains(pipeline)) {
 						passReach[PASS_OPAQUE] |= world;
@@ -1805,7 +1808,7 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 			pass.updateUniforms(customUniforms);
 		}
 		ByteBuffer bytes = pass.uniforms().buffer();
-		RenderPassDescriptor.Builder descriptor = RenderPassDescriptor.builder(frozen != null ? frozen.label : () -> "Aetherium Shaders " + pass.name());
+		PackPass descriptor = new PackPass(frozen != null ? frozen.label : () -> "Aetherium Shaders " + pass.name());
 		int width;
 		int height;
 		if (pass.writesMain()) {
@@ -1960,7 +1963,7 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 	 * The rest of {@link #draw} for a frozen pass: samplers resolved through the pass's plans without allocating, image
 	 * targets into the pass's kept maps, the stage's block slice (uploaded on its own when the stage did not).
 	 */
-	private void drawFrozen(CompositePass pass, CompositePass.Frozen frozen, RenderPassDescriptor.Builder descriptor, @Nullable GpuBufferSlice block,
+	private void drawFrozen(CompositePass pass, CompositePass.Frozen frozen, PackPass descriptor, @Nullable GpuBufferSlice block,
 			ByteBuffer bytes, boolean scaled, ViewportData viewport, int width, int height) {
 		SamplerTable.Slot slot = fullscreenSlot;
 		for (int i = 0; i < frozen.plans.length; i++) {

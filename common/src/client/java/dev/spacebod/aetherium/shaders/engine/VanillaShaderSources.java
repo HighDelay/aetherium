@@ -1,6 +1,6 @@
 package dev.spacebod.aetherium.shaders.engine;
 
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import org.jspecify.annotations.Nullable;
 
 /**

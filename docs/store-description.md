@@ -1,7 +1,7 @@
 ![Aetherium](https://raw.githubusercontent.com/SpaceBod/aetherium/main/docs/images/banner.jpg)
 
-![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-62B47A?style=for-the-badge)
-![Requires Sodium 0.9.2+](https://img.shields.io/badge/Requires-Sodium%200.9.2%2B-35B1A1?style=for-the-badge&logo=modrinth&logoColor=white)
+![Minecraft 26.4](https://img.shields.io/badge/Minecraft-26.4-62B47A?style=for-the-badge)
+![Requires Sodium 0.9.4+](https://img.shields.io/badge/Requires-Sodium%200.9.4%2B-35B1A1?style=for-the-badge&logo=modrinth&logoColor=white)
 ![Vulkan required](https://img.shields.io/badge/Vulkan-required-A41E22?style=for-the-badge&logo=vulkan&logoColor=white)
 
 **Shader packs on Minecraft's Vulkan renderer.** Aetherium runs standard shader packs natively on Vulkan, with its
@@ -57,9 +57,9 @@ on Vulkan, with every optimisation measured before it is turned on.
 
 ## Requirements
 
-- Minecraft 26.3
-- Fabric Loader 0.19.5+ with Fabric API, or NeoForge 26.3.0.23-beta+
-- [Sodium](https://modrinth.com/mod/sodium) 0.9.2 or newer
+- Minecraft 26.4
+- Fabric Loader 0.20.1+ with Fabric API, or NeoForge 26.4.0.31-beta+
+- [Sodium](https://modrinth.com/mod/sodium) 0.9.4 or newer
 - The Vulkan graphics API. If the game starts on OpenGL, Aetherium offers to switch it.
 
 Aetherium does not work alongside other shader-pack mods.

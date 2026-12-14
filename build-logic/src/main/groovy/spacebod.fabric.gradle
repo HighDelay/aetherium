@@ -53,7 +53,7 @@ tasks.named('sourcesJar', Jar) {
 
 processResources {
 	def version = project.version
-	// ">=26.3- <26.4-": the trailing hyphens make Fabric Loader include pre-releases, so a jar built
+	// ">=26.4- <26.5-": the trailing hyphens make Fabric Loader include pre-releases, so a jar built
 	// for a series also loads on that series' snapshots/RCs and on every patch release within it.
 	def minecraftRange = ">=${mcSeries}- <${mcNextSeries}-"
 	def loaderVersion = project.loader_version

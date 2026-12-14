@@ -1,8 +1,8 @@
 package dev.spacebod.aetherium.client.mixin.shaders;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import dev.spacebod.aetherium.shaders.engine.EntityVertexFormats;
 import dev.spacebod.aetherium.shaders.engine.TerrainVertexFormat;
 import net.minecraft.util.ARGB;

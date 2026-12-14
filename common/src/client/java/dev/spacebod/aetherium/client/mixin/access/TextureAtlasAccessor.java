@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
-import org.spongepowered.asm.mixin.gen.Invoker;
 
 /** An atlas's sprites, size and mip levels (material atlases are laid out exactly like it). */
 @Mixin(TextureAtlas.class)
@@ -17,9 +16,9 @@ public interface TextureAtlasAccessor {
 	@Accessor("maxMipLevel")
 	int aetherium$maxMipLevel();
 
-	@Invoker("getWidth")
+	@Accessor("width")
 	int aetherium$width();
 
-	@Invoker("getHeight")
+	@Accessor("height")
 	int aetherium$height();
 }

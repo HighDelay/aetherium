@@ -63,7 +63,7 @@ public final class Zoom {
 		var options = Minecraft.getInstance().options;
 		if (on) {
 			// Every zoom starts at the nominal magnification; scrolling only changes this one.
-			target = Mth.clamp(nominal() / 10.0, min() / 10.0, max() / 10.0);
+			target = Math.clamp(nominal() / 10.0, min() / 10.0, max() / 10.0);
 			savedSmoothCamera = options.smoothCamera;
 			if (cinematic()) {
 				options.smoothCamera = true;
@@ -82,7 +82,7 @@ public final class Zoom {
 		if (!zooming || delta == 0) {
 			return false;
 		}
-		target = Mth.clamp(target * (delta > 0 ? SCROLL_STEP : 1.0 / SCROLL_STEP), min() / 10.0, max() / 10.0);
+		target = Math.clamp(target * (delta > 0 ? SCROLL_STEP : 1.0 / SCROLL_STEP), min() / 10.0, max() / 10.0);
 		return true;
 	}
 
@@ -137,14 +137,14 @@ public final class Zoom {
 	 */
 	public static int sensitivity() {
 		if (sensitivity < 0) {
-			sensitivity = Mth.clamp(ShaderPackSettings.interfaceSetting("zoom", "sensitivity", new JsonPrimitive(DEFAULT_SENSITIVITY)).getAsInt(),
+			sensitivity = Math.clamp(ShaderPackSettings.interfaceSetting("zoom", "sensitivity", new JsonPrimitive(DEFAULT_SENSITIVITY)).getAsInt(),
 					MIN_SENSITIVITY, MAX_SENSITIVITY);
 		}
 		return sensitivity;
 	}
 
 	public static void setSensitivity(int percent) {
-		sensitivity = Mth.clamp(percent, MIN_SENSITIVITY, MAX_SENSITIVITY);
+		sensitivity = Math.clamp(percent, MIN_SENSITIVITY, MAX_SENSITIVITY);
 		ShaderPackSettings.setInterfaceSetting("zoom", "sensitivity", new JsonPrimitive(sensitivity));
 	}
 
@@ -175,14 +175,14 @@ public final class Zoom {
 
 	private static int read(String key, int fallback) {
 		try {
-			return Mth.clamp(ShaderPackSettings.interfaceSetting("zoom", key, new JsonPrimitive(fallback)).getAsInt(), LOWEST, HIGHEST);
+			return Math.clamp(ShaderPackSettings.interfaceSetting("zoom", key, new JsonPrimitive(fallback)).getAsInt(), LOWEST, HIGHEST);
 		} catch (RuntimeException e) {
 			return fallback;
 		}
 	}
 
 	private static int write(String key, int tenths) {
-		int value = Mth.clamp(tenths, LOWEST, HIGHEST);
+		int value = Math.clamp(tenths, LOWEST, HIGHEST);
 		ShaderPackSettings.setInterfaceSetting("zoom", key, new JsonPrimitive(value));
 		return value;
 	}
