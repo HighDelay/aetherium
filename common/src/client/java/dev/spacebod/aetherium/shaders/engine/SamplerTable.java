@@ -193,10 +193,10 @@ final class SamplerTable {
 		/** Writes the view and sampler the name reads now into {@code out}; {@code snapshots} as for {@link #resolve}. */
 		void resolve(GpuTextureView @Nullable [] snapshots, Slot out) {
 			switch (kind) {
-				case COMPARE -> comparison(name, watershadow, out);
+				case COMPARE -> comparison(name, watershadow, scope, out);
 				case CUSTOM -> out.set(binding.view().get(), binding.sampler());
 				case SHADOW -> {
-					if (!shadowSampler(name, watershadow, out)) {
+					if (!shadowSampler(name, watershadow, scope, out)) {
 						fallback.resolve(snapshots, out);
 					}
 				}
@@ -241,11 +241,11 @@ final class SamplerTable {
 	}
 
 	/** The shadow map texture under {@code name} into {@code out}; false (nothing written) when there is none. */
-	private boolean shadowSampler(String name, boolean watershadow, Slot out) {
+	private boolean shadowSampler(String name, boolean watershadow, Scope scope, Slot out) {
 		if (shadow == null) {
 			return false;
 		}
-		GpuTextureView view = shadow.samplerView(name, watershadow);
+		GpuTextureView view = scope == Scope.SHADOW ? shadow.inPassView(name, watershadow) : shadow.samplerView(name, watershadow);
 		if (view == null) {
 			return false;
 		}
@@ -264,11 +264,12 @@ final class SamplerTable {
 	/**
 	 * A comparison sampler on a shadow depth map. The lowering only keeps comparisons on the depth map names, and only
 	 * for packs with a shadow pass, so the map exists; the depth fallback (cleared to the far plane: every comparison
-	 * passes) only covers a pack whose shadow pass could not be created.
+	 * passes) also covers a shadow sampler first discovered inside a render pass.
 	 */
-	private void comparison(String name, boolean watershadow, Slot out) {
+	private void comparison(String name, boolean watershadow, Scope scope, Slot out) {
 		int map = ShadowSampling.depthIndex(name, watershadow);
-		GpuTextureView view = shadow == null ? null : shadow.samplerView(name, watershadow);
+		GpuTextureView view = shadow == null ? null
+				: scope == Scope.SHADOW ? shadow.inPassView(name, watershadow) : shadow.samplerView(name, watershadow);
 		out.set(view != null ? view : farDepth(), compareSampler(map >= 0 && ShadowSampling.filteredCompare(map)));
 	}
 

@@ -8,6 +8,7 @@ import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import dev.spacebod.aetherium.client.gpu.GeometryStages;
 import dev.spacebod.aetherium.client.gpu.PackRenderPipeline;
 import dev.spacebod.aetherium.client.gpu.ShaderCompiler;
 import dev.spacebod.aetherium.shaders.chunks.ChunkMeshFormat;
@@ -34,6 +35,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.util.shaderc.Shaderc;
@@ -125,6 +127,7 @@ final class LoweringFixtures {
 		System.out.printf(Locale.ROOT, "%nlowering fixtures: %d passed, %d failed%n", passed, failed);
 		directiveScans();
 		pipelineStates();
+		geometrySources();
 		UniformProviderFixtures.run();
 		compositeConstantShapes();
 		AlbedoSamplerFixtures.run();
@@ -171,6 +174,22 @@ final class LoweringFixtures {
 
 
 
+
+	/** Vanilla and Sodium can queue the same shadow pipeline name on separate compiler threads. */
+	private static void geometrySources() {
+		Identifier id = Identifier.fromNamespaceAndPath("aetherium_shaders", "shadow/shadow_cutout/pipeline/terrain_solid");
+		GeometryStages.compiling(id, "vanilla", () -> {
+			String other = CompletableFuture.supplyAsync(() ->
+					GeometryStages.compiling(id, "sodium", () -> GeometryStages.source(id))).join();
+			if (!"sodium".equals(other) || !"vanilla".equals(GeometryStages.source(id))) {
+				throw new AssertionError("parallel builds replaced or cleared another pipeline's geometry stage");
+			}
+			return null;
+		});
+		if (GeometryStages.source(id) != null) {
+			throw new AssertionError("geometry stage leaked into the next build");
+		}
+	}
 
 	/** A multi-target program can use distinct blend functions for normal and colour outputs. */
 	private static void pipelineStates() {
@@ -422,6 +441,14 @@ final class LoweringFixtures {
 						"void main() { color = vec4(uv, float(neverWritten), alsoMissing.x); }"),
 				check("vertex stage gets the outputs", r -> r.location(V, "out", "neverWritten") == r.location(F, "in", "neverWritten")
 						&& r.location(V, "out", "alsoMissing") >= 0)));
+		out.add(world("sky shader missing its inverse projection declaration", WORLD_VERTEX, null,
+				glsl("#version 330 compatibility", "void main() { gl_FragColor = gbufferProjectionInverse * vec4(1.0); }"),
+				check("inverse projection supplied by the uniform block", r -> r.layout().byName().containsKey("gbufferProjectionInverse")
+						&& !blockLine(r, F).isEmpty())));
+		out.add(world("local inverse projection remains local", WORLD_VERTEX, null,
+				glsl("#version 330 compatibility", "void main() { mat4 gbufferProjectionInverse = mat4(1.0);",
+						"gl_FragColor = gbufferProjectionInverse * vec4(1.0); }"),
+				check("no extra uniform", r -> !r.layout().byName().containsKey("gbufferProjectionInverse"))));
 		out.add(fullscreen("uniforms: declarators, initialisers, two stages",
 				vertex("uniform float a, b = 1.0;" + NL + "uniform highp vec3 sharedValue;" + NL + "uniform mat4 m[2];" + NL + "out vec4 x;",
 						"x = m[1] * vec4(sharedValue * a * b, 1.0);"),
@@ -668,6 +695,15 @@ final class LoweringFixtures {
 				glsl("#version 330 core", "in vec3 vaPosition;", "uniform vec3 chunkOffset;", "uniform mat4 modelViewMatrix;", "uniform mat4 projectionMatrix;",
 						"void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(vaPosition + chunkOffset, 1.0); }"), null,
 				glsl("#version 330 core", "out vec4 color;", "void main() { color = vec4(1.0); }"), cameraOffset));
+		out.add(new Fixture("shadow program reads its own depth and colour attachments", Kind.TERRAIN_SHADOW,
+				glsl("#version 120", "void main() { gl_Position = ftransform(); }"), null,
+				glsl("#version 330 compatibility", "uniform sampler2DShadow shadowtex0;", "uniform sampler2D shadowcolor, shadowcolor1, shadowcolor2;",
+						"void main() { vec2 uv = gl_FragCoord.xy * 0.001;",
+						"gl_FragData[0] = texture(shadowcolor, uv) * texture(shadowtex0, vec3(uv, 0.5));",
+						"gl_FragData[1] = texture(shadowcolor1, uv); }"),
+				List.of(check("snapshot inputs retain their bindings and unused colours are omitted",
+						r -> r.resources().keySet().containsAll(List.of("aeth_cmp_shadowtex0", "shadowcolor", "shadowcolor1"))
+								&& !r.resources().containsKey("shadowcolor2")))));
 		out.add(new Fixture("single-pass glint (world)", Kind.WORLD_GLINT,
 				glsl("#version 330 core", "in vec3 vaPosition;", "in vec2 vaUV0;", "out vec2 uv;", "uniform mat4 modelViewMatrix;", "uniform mat4 projectionMatrix;",
 						"uniform mat4 textureMatrix;", "void main() { uv = (textureMatrix * vec4(vaUV0, 0.0, 1.0)).xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(vaPosition, 1.0); }"),

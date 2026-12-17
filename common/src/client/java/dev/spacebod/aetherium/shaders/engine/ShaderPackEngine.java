@@ -2623,6 +2623,13 @@ public final class ShaderPackEngine implements ShadowFrame.Passes {
 		}
 	}
 
+	/** Join the pack compiler workers before Minecraft destroys the renderer and unloads Vulkan. */
+	public void shutdown() {
+		if (pendingLoad != null || current != null || carried != null || teardownPending) {
+			disable();
+		}
+	}
+
 	/**
 	 * Mid-frame failure: the pack stops being used from here on (vanilla visuals for the rest of the frame), but its
 	 * objects stay alive until the next frame starts. This frame's command buffers, recorded but not yet submitted,

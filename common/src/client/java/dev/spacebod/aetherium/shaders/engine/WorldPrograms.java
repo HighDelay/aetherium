@@ -14,6 +14,7 @@ import com.mojang.renderpearl.api.pipeline.ShaderType;
 import dev.spacebod.aetherium.shaders.AetheriumShaders;
 import dev.spacebod.aetherium.shaders.pipeline.PipelinePrograms;
 import dev.spacebod.aetherium.shaders.pipeline.programs.ShaderKey;
+import dev.spacebod.aetherium.shaders.pipeline.transform.transformer.VanillaInterface;
 import dev.spacebod.aetherium.shaders.shaderpack.loading.ProgramId;
 import dev.spacebod.aetherium.shaders.shaderpack.programs.ProgramFallbackResolver;
 import dev.spacebod.aetherium.shaders.shaderpack.programs.ProgramSet;
@@ -337,7 +338,7 @@ public final class WorldPrograms implements AutoCloseable {
 		}
 		WorldProgram program = built == null ? null : WorldProgram.finish(built, customUniforms);
 		if (program != null) {
-			byCompiled.put(program.compiled(), program);
+			register(program);
 			AetheriumShaders.logger.info("{}", program.name());
 			return program.compiled();
 		}
@@ -382,6 +383,13 @@ public final class WorldPrograms implements AutoCloseable {
 		return pipeline != null ? pipeline : fallback(vanilla, key);
 	}
 
+	private void register(WorldProgram program) {
+		byCompiled.put(program.compiled(), program);
+		if (layout instanceof ShadowPass pass) {
+			pass.trackFeedback(program);
+		}
+	}
+
 	/** {@link #build} without the fallback: null when the pack has no program for {@code key} or it could not be built. */
 	private @Nullable CompiledRenderPipeline buildProgram(RenderPipeline vanilla, ShaderKey key) {
 		Optional<ProgramSource> source = sources.computeIfAbsent(key, k -> resolver.resolve(k.getProgram()));
@@ -396,7 +404,7 @@ public final class WorldPrograms implements AutoCloseable {
 				program = null;
 			}
 			if (program != null) {
-				byCompiled.put(program.compiled(), program);
+				register(program);
 				AetheriumShaders.logger.info("{} draws {}", source.get().getName(), vanilla.getLocation());
 				return program.compiled();
 			}
@@ -438,7 +446,15 @@ public final class WorldPrograms implements AutoCloseable {
 		}
 		ShaderDefines defines = vanilla.getShaderDefines();
 		defines.values().forEach((name, value) -> defineRaw(builder, name, value));
-		defines.flags().forEach(builder::withShaderDefine);
+		// Sodium's normal level pass supplies extra textures for fog and the water mask. A pack's shadow
+		// and gbuffer passes have no such attachments. Fall back to Sodium's uniform fog colour instead.
+		boolean region = WorldProgram.transformSource(vanilla) == VanillaInterface.TransformSource.TERRAIN_REGION;
+		for (String flag : defines.flags()) {
+			if (region && (flag.equals("IMPROVED_FOG") || flag.equals("CLOUDS_IN_FOG") || flag.equals("CHECK_WATER_MASK"))) {
+				continue;
+			}
+			builder.withShaderDefine(flag);
+		}
 		for (BindGroupLayout bindGroup : vanilla.getBindGroupLayouts()) {
 			builder.withBindGroupLayout(bindGroup);
 		}

@@ -51,6 +51,7 @@
 		"shaders.VulkanGpuSamplerMixin",
 		"shaders.PipelineBuilderMixin",
 		"shaders.PipelineValidatorMixin",
+		"shaders.SpirvModuleMixin",
 		"shaders.SubpassMixin",
 		"shaders.VulkanFeatureSetsMixin",
 		"shaders.VulkanConstMixin",

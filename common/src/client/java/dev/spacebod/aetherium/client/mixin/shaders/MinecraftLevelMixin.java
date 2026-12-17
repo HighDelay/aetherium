@@ -15,4 +15,9 @@ abstract class MinecraftLevelMixin {
 	private void aetherium$levelSet(ClientLevel level, CallbackInfo ci) {
 		ShaderPackEngine.get().onLevelSet();
 	}
+
+	@Inject(method = "close", at = @At("HEAD"))
+	private void aetherium$stopShaders(CallbackInfo ci) {
+		ShaderPackEngine.get().shutdown();
+	}
 }

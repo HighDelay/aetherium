@@ -63,6 +63,10 @@ public final class ShadowPass implements AutoCloseable, TargetLayout {
 	/** Per shadowcolor target, two sides when a shadowcomp pass writes it (ping-pong, as colortex), else one. */
 	private final GpuTexture[][] colors;
 	private final GpuTextureView[][] colorViews;
+	/** Shadow programs can sample the maps they render into. Slots after the colours are the two depths. */
+	private final boolean[] feedback;
+	private final GpuTextureView[] feedbackViews;
+	private boolean writingOpaqueDepth;
 	/** Targets shadowcomp passes write: they get the second side. */
 	private final boolean[] pingPong;
 	/** Per target: the side holding its contents at frame start, and whether it was flipped (odd number of times) since. */
@@ -113,6 +117,8 @@ public final class ShadowPass implements AutoCloseable, TargetLayout {
 		}
 		this.colors = new GpuTexture[colorCount][2];
 		this.colorViews = new GpuTextureView[colorCount][2];
+		this.feedback = new boolean[colorCount + 2];
+		this.feedbackViews = new GpuTextureView[colorCount + 2];
 		this.pingPong = pingPong;
 		this.base = new int[colorCount];
 		this.flipped = new boolean[colorCount];
@@ -471,6 +477,7 @@ public final class ShadowPass implements AutoCloseable, TargetLayout {
 	 * colours are written once (the pipelines need colour attachments of these formats either way).
 	 */
 	public RenderPassDescriptor overlayDescriptor(String label, boolean intoOpaqueDepth) {
+		prepareFeedback(intoOpaqueDepth);
 		PackPass builder = new PackPass(() -> "Aetherium Shaders shadow (" + label + ")");
 		for (int target : attachments) {
 			builder.withColorAttachment(intoOpaqueDepth ? scratchView(target) : colorView(target), Optional.<Vector4fc>empty());
@@ -530,6 +537,7 @@ public final class ShadowPass implements AutoCloseable, TargetLayout {
 
 	/** The render pass the shadow terrain draws in: shadowcolor attachments and the shadow depth map. */
 	public RenderPassDescriptor descriptor(String label) {
+		prepareFeedback(false);
 		PackPass builder = new PackPass(() -> "Aetherium Shaders shadow (" + label + ")");
 		boolean clear = clearOnLoad;
 		clearOnLoad = false;
@@ -573,6 +581,61 @@ public final class ShadowPass implements AutoCloseable, TargetLayout {
 			}
 		}
 		return -1;
+	}
+
+	private int feedbackSlot(String name, boolean water) {
+		int map = ShadowSampling.depthIndex(name, water);
+		if (map >= 0) {
+			return colorCount + (renderTranslucent ? map : 0);
+		}
+		int color = colorIndex(name);
+		return color >= 0 && color < colorCount && isAttachment(color) ? color : -1;
+	}
+
+	/** Only samplers reachable in a built shadow program need copies, not every declaration in a pack header. */
+	void trackFeedback(WorldProgram program) {
+		for (String binding : program.samplers()) {
+			int slot = feedbackSlot(ShadowSampling.samplerName(binding), program.usesWatershadow());
+			if (slot >= 0) {
+				feedback[slot] = true;
+			}
+		}
+	}
+
+	/** Vulkan disallows sampling an attachment. Capture its contents before this pass, including any load-op clear. */
+	private void prepareFeedback(boolean opaque) {
+		writingOpaqueDepth = opaque;
+		if (!opaque) {
+			for (int color : attachments) {
+				if (feedback[color]) {
+					snapshot(color, colorTexture(color));
+				}
+			}
+		}
+		int slot = opaque ? colorCount + 1 : colorCount;
+		if (feedback[slot]) {
+			snapshot(slot, opaque ? opaqueDepth : depth);
+		}
+	}
+
+	private void snapshot(int slot, GpuTexture source) {
+		flushClear();
+		var device = RenderSystem.getDevice();
+		if (feedbackViews[slot] == null) {
+			GpuTexture copy = device.createTexture(() -> "Aetherium Shaders shadow snapshot " + slot,
+					GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, source.getFormat(), resolution, resolution, 1, 1);
+			feedbackViews[slot] = device.createTextureView(copy);
+		}
+		device.createCommandEncoder().copyTextureToTexture(source, feedbackViews[slot].texture(), 0, 0, 0, 0, 0, resolution, resolution);
+	}
+
+	/** For a program first built inside a pass the copy starts next pass, so use the sampler fallback until then. */
+	@Nullable GpuTextureView inPassView(String name, boolean water) {
+		int slot = feedbackSlot(name, water);
+		if (slot >= 0 && writingOpaqueDepth == (slot == colorCount + 1)) {
+			return feedbackViews[slot];
+		}
+		return samplerView(name, water);
 	}
 
 	/** Whether a shadowcolor sampler reads nearest ({@code shadowcolorNNearest}, or an integer format). */
@@ -756,6 +819,14 @@ public final class ShadowPass implements AutoCloseable, TargetLayout {
 	@Override
 	public void close() {
 		closeCache();
+		for (int i = 0; i < feedbackViews.length; i++) {
+			if (feedbackViews[i] != null) {
+				GpuTexture texture = feedbackViews[i].texture();
+				feedbackViews[i].close();
+				texture.close();
+				feedbackViews[i] = null;
+			}
+		}
 		if (depth != null) {
 			if (depthChainView != null) {
 				depthChainView.close();

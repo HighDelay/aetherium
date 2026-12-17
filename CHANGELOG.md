@@ -12,6 +12,12 @@ and versions follow [Semantic Versioning](https://semver.org).
 - Terrain and shadows now follow the camera smoothly with shaders enabled on Sodium 0.9.4. Previously, the
   world could appear frozen between block boundaries while the player's hand kept moving.
 - Fixed a crash when loading Emanrux and other shader packs that use custom images or storage buffers.
+- Fixed geometry shader compilation in Alpha Piscium and IterationT, and restored independent blending for
+  shader packs on Vulkan devices that support it.
+- Fixed a crash in SEUS PTGI HRR 3 by letting shadow shaders read a copy of the maps they draw into.
+- Fixed the End sky shader in EclipseShaders when its inverse projection matrix is undeclared.
+- Terrain can fall back to Sodium's built-in shaders without requiring sky, cloud or water-mask textures.
+- Closing Minecraft while a shader pack is loading now waits for pending shader compilation before Vulkan shuts down.
 
 ## [0.1.5] - 2026-12-14
 

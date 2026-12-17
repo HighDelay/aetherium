@@ -269,6 +269,13 @@ public class CommonTransformer {
 		Root root,
 		Parameters parameters,
 		boolean core) {
+		// Some sky shaders use this standard pack matrix without including the uniform declarations.
+		// Only bare references qualify. Leave declarations, parameters and struct fields alone.
+		var inverse = root.identifierIndex.get("gbufferProjectionInverse");
+		if (!inverse.isEmpty() && inverse.stream().allMatch(id -> id.getParent() instanceof ReferenceExpression)) {
+			tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_DECLARATIONS, "uniform mat4 gbufferProjectionInverse;");
+		}
+
 		// The gl_PerVertex member form of gl_FogFragCoord is not renamed.
 		root.rename("gl_FogFragCoord", "aeth_FogFragCoord");
 

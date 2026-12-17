@@ -9,9 +9,7 @@ import com.mojang.renderpearl.backend.vulkan.init.VulkanFeature;
 import com.mojang.renderpearl.util.ShaderCompileException;
 import dev.spacebod.aetherium.client.mixin.access.VulkanDeviceFeaturesAccessor;
 import java.nio.ByteBuffer;
-import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
@@ -30,8 +28,9 @@ public final class GeometryStages {
 	/** {@code VK_SHADER_STAGE_GEOMETRY_BIT}. */
 	public static final int STAGE_BIT = 0x8;
 
-	/** Pipeline id -> geometry stage GLSL, while that pipeline compiles. */
-	private static final Map<Identifier, String> SOURCES = new ConcurrentHashMap<>();
+	/** Vanilla and Sodium variants can compile concurrently with the same pipeline id. */
+	private record Source(Identifier id, String glsl) { }
+	private static final ThreadLocal<Source> SOURCE = new ThreadLocal<>();
 	/** Set while vanilla's GLSL compiler compiles a geometry stage (it only knows vertex and fragment kinds). */
 	private static final ThreadLocal<Boolean> COMPILING = ThreadLocal.withInitial(() -> false);
 
@@ -57,17 +56,23 @@ public final class GeometryStages {
 
 	/** Runs {@code compile} (vanilla's pipeline compile of {@code id}) with {@code geometry} as that pipeline's geometry stage. */
 	public static <T> T compiling(Identifier id, String geometry, Supplier<T> compile) {
-		SOURCES.put(id, geometry);
+		Source previous = SOURCE.get();
+		SOURCE.set(new Source(id, geometry));
 		try {
 			return compile.get();
 		} finally {
-			SOURCES.remove(id);
+			if (previous == null) {
+				SOURCE.remove();
+			} else {
+				SOURCE.set(previous);
+			}
 		}
 	}
 
 	/** The geometry stage registered for pipeline {@code id}, or null. */
 	public static @Nullable String source(Identifier id) {
-		return SOURCES.get(id);
+		Source source = SOURCE.get();
+		return source != null && source.id().equals(id) ? source.glsl() : null;
 	}
 
 	/** Whether vanilla's compiler is compiling a geometry stage on this thread (it then uses the geometry kind). */
@@ -79,7 +84,15 @@ public final class GeometryStages {
 	public static SpvModule compileStage(StageCompiler compiler) throws ShaderCompileException {
 		COMPILING.set(true);
 		try {
-			return new Module(compiler.compile());
+			Module module = new Module(compiler.compile());
+			try {
+				// RenderPearl caches reflection. Select the geometry entry point while the stage is known.
+				module.reflect();
+				return module;
+			} catch (ShaderCompileException | RuntimeException e) {
+				module.close();
+				throw e;
+			}
 		} finally {
 			COMPILING.set(false);
 		}
