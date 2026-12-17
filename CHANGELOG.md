@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-17
+
 ### Fixed
 
 - Terrain and shadows now follow the camera smoothly with shaders enabled on Sodium 0.9.4. Previously, the
@@ -133,7 +135,8 @@ API.
   **Shader Packs...**.
 - A prompt to switch the game to Vulkan when it starts on OpenGL.
 
-[Unreleased]: https://github.com/HighDelay/aetherium/compare/0.1.5...HEAD
+[Unreleased]: https://github.com/HighDelay/aetherium/compare/0.1.6...HEAD
+[0.1.6]: https://github.com/HighDelay/aetherium/compare/0.1.5...0.1.6
 [0.1.5]: https://github.com/HighDelay/aetherium/compare/0.1.4...0.1.5
 [0.1.1]: https://github.com/SpaceBod/aetherium/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/SpaceBod/aetherium/releases/tag/v0.1.0
