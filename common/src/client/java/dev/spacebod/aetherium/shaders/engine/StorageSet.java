@@ -1,7 +1,10 @@
 package dev.spacebod.aetherium.shaders.engine;
 
+import com.mojang.renderpearl.api.pipeline.SpvModule;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The active pack's storage descriptor set as vanilla's pipeline code sees it: pack pipelines built while a pack has
@@ -54,6 +57,26 @@ public final class StorageSet {
 	public static long setLayout() {
 		long active = setLayout;
 		return active != 0 ? active : loadingLayout;
+	}
+
+	/** Only Aetherium pipelines can have the pack's extra Vulkan descriptor set. */
+	public static long layoutFor(@Nullable String pipelineName) {
+		return pipelineName != null && pipelineName.startsWith("aetherium_shaders:") ? setLayout() : 0;
+	}
+
+	/**
+	 * The pipeline builder assigns bindings and RenderPearl validates them in a separate reflection pass.
+	 * Neither owns the pack's set 1. Keep it intact in SPIR-V for Vulkan, and leave every other set visible.
+	 */
+	public static List<SpvModule.Reflection.Descriptor> vanillaDescriptors(String pipelineName, List<SpvModule.Reflection.Descriptor> descriptors) {
+		if (layoutFor(pipelineName) != 0) {
+			for (var descriptor : descriptors) {
+				if (descriptor.descriptorSetIndex() == StorageBindings.SET) {
+					return descriptors.stream().filter(d -> d.descriptorSetIndex() != StorageBindings.SET).toList();
+				}
+			}
+		}
+		return descriptors;
 	}
 
 	public static void registerPipelineLayout(long pipelineLayout) {

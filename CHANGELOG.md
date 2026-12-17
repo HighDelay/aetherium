@@ -11,6 +11,7 @@ and versions follow [Semantic Versioning](https://semver.org).
 
 - Terrain and shadows now follow the camera smoothly with shaders enabled on Sodium 0.9.4. Previously, the
   world could appear frozen between block boundaries while the player's hand kept moving.
+- Fixed a crash when loading Emanrux and other shader packs that use custom images or storage buffers.
 
 ## [0.1.5] - 2026-12-14
 

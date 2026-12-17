@@ -15,6 +15,7 @@ import dev.spacebod.aetherium.shaders.engine.CompositePass;
 import dev.spacebod.aetherium.shaders.engine.ComputePass;
 import dev.spacebod.aetherium.shaders.engine.ShadowSampling;
 import dev.spacebod.aetherium.shaders.engine.StorageBindings;
+import dev.spacebod.aetherium.shaders.engine.StorageSetFixtures;
 import dev.spacebod.aetherium.shaders.engine.UniformBlock;
 import dev.spacebod.aetherium.shaders.engine.UniformProviderFixtures;
 import dev.spacebod.aetherium.shaders.engine.WorldInterface;
@@ -749,11 +750,12 @@ final class LoweringFixtures {
 				check("image's own binding", r -> r.has(F, "image set=1 binding=0 colorimg"))));
 		out.add(world("gbuffers writing a custom image, a target image and a storage buffer (world)", WORLD_VERTEX, null,
 				glsl("#version 430 core", "in vec2 uv;", "in vec4 tint;", "layout(location = 0) out vec4 color;", "uniform image2D colorimg;",
-						"layout(rgba8) uniform image2D colorimg3;", "layout(std430, binding = 2) buffer Data { uint count; uint values[]; } data;",
+						"uniform sampler2D gtexture;", "layout(rgba8) uniform image2D colorimg3;", "layout(std430, binding = 2) buffer Data { uint count; uint values[]; } data;",
 						"void main() { imageStore(colorimg, ivec2(gl_FragCoord.xy), tint); imageStore(colorimg3, ivec2(0), vec4(uv, 0, 1));",
-						"atomicAdd(data.count, 1u); color = tint; }"),
+						"atomicAdd(data.count, 1u); color = tint * texture(gtexture, uv); }"),
 				check("image, target image and buffer in set 1", r -> r.has(F, "image set=1 binding=0 colorimg") && r.has(F, "image set=1 binding=259 colorimg3")
-						&& r.has(F, "ssbo set=1 binding=66 "))));
+						&& r.has(F, "ssbo set=1 binding=66 ")),
+				check("RenderPearl sees the sampler without the pack storage set", r -> StorageSetFixtures.check(r.words().get(F)))));
 		String passThrough = glsl("#version 330 core", "layout(triangles) in;", "layout(triangle_strip, max_vertices = 3) out;", "in vec2 uv[];",
 				"in vec4 tint[];", "out vec2 gUv;", "out vec4 gTint;",
 				"void main() { for (int i = 0; i < 3; i++) { gl_Position = gl_in[i].gl_Position; gUv = uv[i]; gTint = tint[i]; EmitVertex(); } EndPrimitive(); }");

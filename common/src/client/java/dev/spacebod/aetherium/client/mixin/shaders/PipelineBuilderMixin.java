@@ -14,7 +14,7 @@ import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.SpvModule;
 import com.mojang.renderpearl.util.ShaderCompileException;
 import dev.spacebod.aetherium.client.gpu.GeometryStages;
-import dev.spacebod.aetherium.shaders.engine.StorageBindings;
+import dev.spacebod.aetherium.shaders.engine.StorageSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -31,13 +31,9 @@ abstract class PipelineBuilderMixin {
 
 	@ModifyExpressionValue(method = "generateBackendCreateInfo",
 			at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/pipeline/SpvModule$Reflection;descriptors()Ljava/util/List;"))
-	private List<SpvModule.Reflection.Descriptor> aetherium$skipStorageSet(List<SpvModule.Reflection.Descriptor> descriptors) {
-		for (SpvModule.Reflection.Descriptor d : descriptors) {
-			if (d.descriptorSetIndex() == StorageBindings.SET) {
-				return descriptors.stream().filter(x -> x.descriptorSetIndex() != StorageBindings.SET).toList();
-			}
-		}
-		return descriptors;
+	private List<SpvModule.Reflection.Descriptor> aetherium$skipStorageSet(List<SpvModule.Reflection.Descriptor> descriptors,
+			@Local(argsOnly = true) RenderPipeline pipeline) {
+		return StorageSet.vanillaDescriptors(pipeline.getLocation().toString(), descriptors);
 	}
 
 	@ModifyExpressionValue(method = "generateBackendCreateInfo",

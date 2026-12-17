@@ -66,9 +66,8 @@ abstract class VulkanRenderPipelineMixin {
 	@ModifyArg(method = "compile", at = @At(value = "INVOKE",
 			target = "Lorg/lwjgl/vulkan/VkPipelineLayoutCreateInfo;pSetLayouts(Ljava/nio/LongBuffer;)Lorg/lwjgl/vulkan/VkPipelineLayoutCreateInfo;"))
 	private static LongBuffer aetherium$storageSet(LongBuffer layouts) {
-		String name = AETHERIUM$NAME.get();
-		long storage = StorageSet.setLayout();
-		if (storage == 0 || name == null || !name.startsWith("aetherium_shaders:") || layouts.remaining() != 1) {
+		long storage = StorageSet.layoutFor(AETHERIUM$NAME.get());
+		if (storage == 0 || layouts.remaining() != 1) {
 			return layouts;
 		}
 		AETHERIUM$APPENDED.set(true);

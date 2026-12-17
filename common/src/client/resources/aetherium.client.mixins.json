@@ -50,6 +50,7 @@
 		"shaders.PbrTextureManagerMixin",
 		"shaders.VulkanGpuSamplerMixin",
 		"shaders.PipelineBuilderMixin",
+		"shaders.PipelineValidatorMixin",
 		"shaders.SubpassMixin",
 		"shaders.VulkanFeatureSetsMixin",
 		"shaders.VulkanConstMixin",
