@@ -10,6 +10,7 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.spacebod.aetherium.client.gpu.PackRenderPipeline;
 import dev.spacebod.aetherium.client.gpu.ShaderCompiler;
+import dev.spacebod.aetherium.shaders.chunks.ChunkMeshFormat;
 import dev.spacebod.aetherium.shaders.engine.CompositePass;
 import dev.spacebod.aetherium.shaders.engine.ComputePass;
 import dev.spacebod.aetherium.shaders.engine.ShadowSampling;
@@ -50,7 +51,7 @@ final class LoweringFixtures {
 	}
 
 	/** {@code *_METAL}: lowered for a MoltenVK device (Metal: no geometry stages), as on macOS. */
-	private enum Kind { FULLSCREEN, FULLSCREEN_METAL, WORLD, WORLD_METAL, WORLD_GLINT, WORLD_GRAYSCALE, WORLD_CLOUDS, COMPUTE }
+	private enum Kind { FULLSCREEN, FULLSCREEN_METAL, WORLD, WORLD_METAL, WORLD_GLINT, WORLD_GRAYSCALE, WORLD_CLOUDS, TERRAIN, TERRAIN_SHADOW, COMPUTE }
 
 	private record Check(String what, Predicate<Reflected> test) {
 	}
@@ -266,10 +267,12 @@ final class LoweringFixtures {
 				}
 				default -> {
 					boolean clouds = f.kind() == Kind.WORLD_CLOUDS;
-					List<VertexFormat> formats = clouds ? List.of() : List.of(DefaultVertexFormat.ENTITY);
+					boolean terrain = f.kind() == Kind.TERRAIN || f.kind() == Kind.TERRAIN_SHADOW;
+					List<VertexFormat> formats = clouds ? List.of() : List.of(terrain ? new ChunkMeshFormat().getVertexFormat() : DefaultVertexFormat.ENTITY);
 					WorldInterface.Prepared p = WorldInterface.prepare(f.name(), f.vertex(), f.geometry(), f.fragment(), formats,
-							VanillaInterface.TransformSource.DYNAMIC, AlphaTests.ONE_TENTH_ALPHA, false, false, clouds, false, false,
-							new int[]{0, 1}, new int[]{0, 1}, false, f.kind() == Kind.WORLD_GLINT
+							terrain ? VanillaInterface.TransformSource.TERRAIN_REGION : VanillaInterface.TransformSource.DYNAMIC,
+							AlphaTests.ONE_TENTH_ALPHA, false, false, clouds, false, false,
+							new int[]{0, 1}, new int[]{0, 1}, f.kind() == Kind.TERRAIN_SHADOW, f.kind() == Kind.WORLD_GLINT
 									? new dev.spacebod.aetherium.shaders.pipeline.transform.lowering.LoweringParameters.Glint(true, 0)
 									: dev.spacebod.aetherium.shaders.pipeline.transform.lowering.LoweringParameters.Glint.NONE,
 							f.kind() == Kind.WORLD_GRAYSCALE);
@@ -650,6 +653,20 @@ final class LoweringFixtures {
 				glsl("#version 330 core", "in vec2 uv;", "layout(location = 0) out vec4 color;", "void main() { color = vec4(uv, 0.0, 1.0); }"),
 				check("geometry compiled, varyings matched", r -> r.location(G, "out", "uv") == r.location(F, "in", "uv")
 						&& r.location(V, "out", "vuv") == r.location(G, "in", "vuv"))));
+		List<Check> cameraOffset = List.of(
+				check("Sodium camera fraction bound at byte 144 in the vertex stage only",
+						r -> r.resources().get("u_Globals") == com.mojang.renderpearl.api.pipeline.UniformType.UNIFORM_BUFFER
+								&& r.stage(V).stream().anyMatch(line -> line.startsWith("ubo set=0 u_Globals ") && line.contains("u_CameraOffset@144:"))
+								&& !r.has(F, "ubo set=0 u_Globals ")),
+				check("subtract fractional camera motion from the region translation",
+						r -> r.sources().get(V).contains("- aeth_sodiumGlobals.u_CameraOffset")));
+		out.add(new Fixture("Sodium terrain camera motion", Kind.TERRAIN,
+				glsl("#version 120", "void main() { gl_Position = ftransform(); }"), null,
+				glsl("#version 120", "void main() { gl_FragColor = vec4(1.0); }"), cameraOffset));
+		out.add(new Fixture("Sodium shadow camera motion", Kind.TERRAIN_SHADOW,
+				glsl("#version 330 core", "in vec3 vaPosition;", "uniform vec3 chunkOffset;", "uniform mat4 modelViewMatrix;", "uniform mat4 projectionMatrix;",
+						"void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(vaPosition + chunkOffset, 1.0); }"), null,
+				glsl("#version 330 core", "out vec4 color;", "void main() { color = vec4(1.0); }"), cameraOffset));
 		out.add(new Fixture("single-pass glint (world)", Kind.WORLD_GLINT,
 				glsl("#version 330 core", "in vec3 vaPosition;", "in vec2 vaUV0;", "out vec2 uv;", "uniform mat4 modelViewMatrix;", "uniform mat4 projectionMatrix;",
 						"uniform mat4 textureMatrix;", "void main() { uv = (textureMatrix * vec4(vaUV0, 0.0, 1.0)).xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(vaPosition, 1.0); }"),

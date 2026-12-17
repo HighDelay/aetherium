@@ -39,8 +39,8 @@ public final class VanillaInterface {
 		TERRAIN_MULTIDRAW,
 		/**
 		 * Terrain from the chunk renderer's regions: the model-view is {@code aeth_TerrainModelView} (the frame's view, or the
-		 * shadow map's in the shadow pass) and the model offset the region's camera-relative origin (push constant) plus the
-		 * section's place in its region (the vertex's last data byte, see {@code ChunkMeshFormat}).
+		 * shadow map's in the shadow pass). Sodium splits the camera-relative section origin between the region push
+		 * constant, the section index in the vertex's last data byte and the fractional camera position in u_Globals.
 		 */
 		TERRAIN_REGION;
 
@@ -141,7 +141,18 @@ public final class VanillaInterface {
 				// The region's draw constants, as the chunk renderer pushes them for every region. The vertex inputs are declared
 				// by the lowering (VulkanLowering.chunkVertex), ahead of everything that reads them.
 				nodes.add("layout(push_constant) uniform aeth_RegionConstants { vec3 aeth_RegionOffset; int aeth_RegionTime; uint aeth_RegionId; };");
-				offset = "aeth_RegionOffset + vec3((uvec3(a_LightAndData.w) >> uvec3(5u, 0u, 2u)) & uvec3(7u, 3u, 7u)) * 16.0";
+				// Sodium 0.9.4 subtracts only the integer camera position from the region origin. Match the prefix of
+				// sodium:globals.glsl to read the remaining signed fraction, including in the shadow pass.
+				nodes.add("""
+					layout(std140) uniform u_Globals {
+					    mat4 u_ProjectionMatrix;
+					    mat4 u_ModelViewMatrix;
+					    vec4 u_FogColor;
+					    vec3 u_CameraOffset;
+					} aeth_sodiumGlobals;
+					""");
+				offset = "aeth_RegionOffset + vec3((uvec3(a_LightAndData.w) >> uvec3(5u, 0u, 2u)) & uvec3(7u, 3u, 7u)) * 16.0"
+					+ " - aeth_sodiumGlobals.u_CameraOffset";
 			}
 			nodes.add("struct aeth_TransformsT { mat4 ModelViewMat; mat4 TextureMat; vec4 ColorModulator; vec3 ModelOffset; };");
 			nodes.add("aeth_TransformsT aeth_transforms = aeth_TransformsT(aeth_TerrainModelView, mat4(1.0), vec4(1.0), " + offset + ");");
